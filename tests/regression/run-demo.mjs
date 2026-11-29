@@ -283,6 +283,12 @@ try {
   let workerToken = seed.body.workerLink.split('token=')[1];
   check(job?.price === undefined && job?.status === 'DRAFT', 'seeded job is DRAFT');
   check(job?.trade === 'ELECTRICIAN' && job?.worker_phone === WORKER, 'seeded job is the electrician demo');
+  // The sample label reads this tag: a demo job's worker profile is
+  // labelled "Sample profile" on the worker page, the job page and the
+  // passport, so seeded data is never shown as a real worker's record.
+  check(typeof seed.body.job?.demo_visitor === 'string' && seed.body.job.demo_visitor.length > 0, 'seeded job carries the demo_visitor tag (the sample-profile signal)');
+  const seedWorker = await req(`/api/worker/${workerToken}`);
+  check(seedWorker.status === 200 && typeof seedWorker.body?.job?.demo_visitor === 'string', 'worker link endpoint returns the demo tag on the job, so the worker page can label the profile "Sample profile"');
   check(typeof seed.body.sandboxOtps?.hirerConfirm === 'string', 'seed returns sandbox hirer OTP (test mode)');
   check(typeof seed.body.sandboxOtps?.workerConfirm === 'string', 'seed returns sandbox worker OTP (test mode)');
   // Seeding twice in a row must still return confirm codes: the demo reset
@@ -855,6 +861,7 @@ try {
   check(passDup.status === 409, 'duplicate passport add for the same job is rejected (409)');
   const passport = await req(`/api/passport/${demoProfileId}`);
   check(passport.status === 200 && passport.body?.completedJobs === 1, 'passport shows 1 mutually confirmed completed job');
+  check(passport.body?.isDemo === true, 'the seeded demo job’s passport IS a sample (isDemo true — its only counted entry is a demo job, so the passport page labels it "Sample profile")');
   check(passport.body?.workerName === 'Karim Mistri', 'passport carries the worker name from the User table (not the phone)');
   check(!('workerPhone' in (passport.body || {})) && !JSON.stringify(passport.body).includes(WORKER), 'public passport API returns no phone number anywhere');
   check(passport.body?.entries?.[0]?.amount === 20000, 'passport shows amount because worker enabled it');
@@ -2065,7 +2072,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // 612 after the dotenv fix); this check runs
     // mid-suite (live count here was 526 before it), so it pins only
     // that the README states the final total, not the live count.
-    const EXPECTED_COUNT = 1040; // final measured total, CLAUDE REVIEW 2026-11-29 (+26: 11 parser+confirm, 1 SMS no-UUID, 2 PDF engine, 4 seed cap, 5 demo purge, 3 hero/worker type; 1014 REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
+    const EXPECTED_COUNT = 1065; // final measured total, 6TH REVIEW 2026-11-29 (+25: 10 parser, 8 sample-profile, 7 copy fixes; 1040 CLAUDE REVIEW 2026-11-29 (+26: 11 parser+confirm, 1 SMS no-UUID, 2 PDF engine, 4 seed cap, 5 demo purge, 3 hero/worker type; 1014 REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
     const p1Readme = fs.readFileSync(path.resolve(ROOT_P1, 'README.md'), 'utf8');
     check(p1Readme.includes(EXPECTED_COUNT + ' assertions'), 'part 1: README shows the true assertion count (live count at this point: ' + passed + ', final suite total: ' + EXPECTED_COUNT + ')');
   }
@@ -2730,6 +2737,28 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // (a) again, advance first: "advance 5000, electrician 18000".
     const tvP12g = tvParse('advance 5000, electrician 18000 by Friday');
     check(tvP12g.price === 18000 && tvP12g.deadline === tvFriday, 'parser: "advance 5000, electrician 18000 by Friday" -> price 18000 (advance-first order)', JSON.stringify(tvP12g));
+    // 6th review (2026-11-29): phone numbers and areas are never a
+    // price, plurals / mixed / negated trades, "next Friday", Bangla
+    // inflection residue, and several plausible numbers -> ask.
+    const tvP13a = tvParse('electrician rewiring 01700000001 by Friday');
+    check(tvP13a.trade === 'ELECTRICIAN' && tvP13a.price === null && tvP13a.deadline === tvFriday && tvP13a.scope === 'electrician rewiring' && JSON.stringify(tvP13a.missing) === '["price"]', 'parser: "electrician rewiring 01700000001 by Friday" -> ELECTRICIAN / price null (a phone number is never a price) / scope keeps no number / missing [price]', JSON.stringify(tvP13a));
+    const tvP13b = tvParse('rewire 1200 sqft apartment by Friday');
+    check(tvP13b.trade === 'ELECTRICIAN' && tvP13b.price === null && tvP13b.deadline === tvFriday && tvP13b.scope === 'rewire 1200 sqft apartment' && JSON.stringify(tvP13b.missing) === '["price"]', 'parser: "rewire 1200 sqft apartment by Friday" -> ELECTRICIAN / price null (an area is never a price; the size stays in the scope) / missing [price]', JSON.stringify(tvP13b));
+    const tvP13c = tvParse('need 2 electricians for 18000 by Friday');
+    check(tvP13c.trade === 'ELECTRICIAN' && tvP13c.price === 18000 && tvP13c.deadline === tvFriday && JSON.stringify(tvP13c.missing) === '[]', 'parser: "need 2 electricians for 18000 by Friday" -> ELECTRICIAN (plural) / 18000 / missing []', JSON.stringify(tvP13c));
+    const tvP13d = tvParse('bathroom paint and pipe fix 18000 Friday');
+    check(tvP13d.trade === null && tvP13d.price === 18000 && tvP13d.deadline === tvFriday && JSON.stringify(tvP13d.missing) === '["trade"]', 'parser: "bathroom paint and pipe fix 18000 Friday" -> trade null (mixed trades: ask, never silently pick one) / missing [trade]', JSON.stringify(tvP13d));
+    const tvP13e = tvParse('house repaint, not electrical, 18000 Friday');
+    check(tvP13e.trade === 'PAINTER' && tvP13e.price === 18000 && tvP13e.deadline === tvFriday && JSON.stringify(tvP13e.missing) === '[]', 'parser: "house repaint, not electrical, 18000 Friday" -> PAINTER (the negated trade is not detected) / 18000 / missing []', JSON.stringify(tvP13e));
+    const tvP13f = tvParse('paint room 18000 next Friday');
+    check(tvP13f.trade === 'PAINTER' && tvP13f.price === 18000 && tvP13f.deadline === tvAddDays(tvFriday, 7) && tvP13f.scope === 'paint room', 'parser: "paint room 18000 next Friday" -> PAINTER / 18000 / the Friday of next week (not this Friday), scope clean (no dangling "next")', JSON.stringify(tvP13f));
+    const tvP13g = tvParse('পাইপ মেরামত ১৮০০০ আগামী সপ্তাহে');
+    check(tvP13g.trade === 'PLUMBER' && tvP13g.price === 18000 && tvP13g.deadline === tvAddDays(tvToday, 7) && tvP13g.scope === 'পাইপ মেরামত', 'parser: "পাইপ মেরামত ১৮০০০ আগামী সপ্তাহে" -> PLUMBER / 18000 / today+7, scope clean (no dangling ে)', JSON.stringify(tvP13g));
+    const tvP13h1 = tvParse('electrician 18000 or 20000 by Friday');
+    const tvP13h2 = tvParse('painter 12000 taka 15000 taka by Friday');
+    check(tvP13h1.price === null && JSON.stringify(tvP13h1.missing) === '["price"]' && tvP13h2.price === null && JSON.stringify(tvP13h2.missing) === '["price"]', 'parser: several plausible numbers ("18000 or 20000", "12000 taka 15000 taka") -> price null, the chat asks for the price separately instead of guessing', JSON.stringify({ h1: tvP13h1, h2: tvP13h2 }));
+    const tvP13i = tvParse('৳18000 টাকা electrician by Friday');
+    check(tvP13i.price === 18000 && tvP13i.deadline === tvFriday, 'parser: "৳18000 টাকা electrician by Friday" -> price 18000 (one price written twice with both markers is one price, not two)', JSON.stringify(tvP13i));
     // Client module: the same input must give the identical result.
     const tvClientSrc = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'prompt-parse.js'), 'utf8');
     const tvSandbox = { window: {} };
@@ -2739,6 +2768,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     const tvP8 = tvClientParse('2 bedroom flat rewiring, 18000, by Friday');
     check(JSON.stringify(tvP8) === JSON.stringify(tvP1), 'parser: client module returns the identical result to the server module for the same input', JSON.stringify(tvP8));
     check(JSON.stringify(tvClientParse('electrician 18000 taka 5000 advance by Friday')) === JSON.stringify(tvP12a) && JSON.stringify(tvClientParse('painter 12000 by last friday')) === JSON.stringify(tvP12e), 'parser: client module matches the server module on the new advance / last-Friday inputs too', JSON.stringify({ a: tvClientParse('electrician 18000 taka 5000 advance by Friday'), e: tvClientParse('painter 12000 by last friday') }));
+    check(JSON.stringify(tvClientParse('electrician rewiring 01700000001 by Friday')) === JSON.stringify(tvP13a) && JSON.stringify(tvClientParse('bathroom paint and pipe fix 18000 Friday')) === JSON.stringify(tvP13d) && JSON.stringify(tvClientParse('paint room 18000 next Friday')) === JSON.stringify(tvP13f) && JSON.stringify(tvClientParse('পাইপ মেরামত ১৮০০০ আগামী সপ্তাহে')) === JSON.stringify(tvP13g), 'parser: client module matches the server module on the 6th-review inputs too (phone number, mixed trade, next Friday, Bangla inflection)', JSON.stringify({ a: tvClientParse('electrician rewiring 01700000001 by Friday'), d: tvClientParse('bathroom paint and pipe fix 18000 Friday'), f: tvClientParse('paint room 18000 next Friday'), g: tvClientParse('পাইপ মেরামত ১৮০০০ আগামী সপ্তাহে') }));
     // Claude review (4th review), item 1e: the one-line confirm before
     // creating the record — price + deadline in plain words in the
     // review panel, with the Create button as the confirmation.
@@ -3145,6 +3175,19 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // returned by the add above) is the live one with 1 completed job.
     const tvR6p = await req(`/api/passport/${tvR6passAdd.body.profileId}`);
     check(tvShapeOk(tvR6p.body?.workerProfile) && tvR6p.body.workerProfile.completedJobs === 1 && tvR6p.body.workerProfile.distinctHirers === 1 && typeof tvR6p.body.workerProfile.memberSince === 'string', 'profile: GET /api/passport/:profileId workerProfile, same shape, 1 completed job', JSON.stringify(tvR6p.body?.workerProfile));
+    check(tvR6p.body?.isDemo === false, 'profile: a real worker’s passport is not a sample (isDemo false — only an all-demo passport is labelled "Sample profile")');
+    // 6th review: a demo worker's profile is labelled "Sample profile"
+    // on all three renderers (job page, worker page, passport) — the
+    // workerProfile shape stays exactly 7 fields (pinned above), so
+    // the flag rides outside it: the job's demo_visitor tag on the job
+    // page / worker page, and a top-level isDemo on the passport API.
+    const tvR6appJs = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'app.js'), 'utf8');
+    const tvR6workerHtml = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'worker.html'), 'utf8');
+    const tvR6passHtml = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'passport.html'), 'utf8');
+    check(tvR6appJs.includes("'profile.sample'") && tvR6appJs.includes('Sample profile') && tvR6appJs.includes('opts.isDemo') && tvR6appJs.includes('pc-sample'), 'profile: job page labels a demo worker "Sample profile" (pill-grey) when the job carries demo_visitor', '');
+    check(tvR6workerHtml.includes("'w.profileSample'") && tvR6workerHtml.includes('Sample profile') && tvR6workerHtml.includes('wLastIsDemo') && tvR6workerHtml.includes('job.demo_visitor'), 'profile: worker page labels a demo worker "Sample profile" from the job’s demo_visitor tag', '');
+    check(tvR6passHtml.includes("'p.profileSample'") && tvR6passHtml.includes('Sample profile') && tvR6passHtml.includes('pLastIsDemo') && tvR6passHtml.includes('d.isDemo'), 'profile: passport page labels an all-demo passport "Sample profile" from the API’s top-level isDemo', '');
+    check(tvR6passHtml.includes('DEALCRAFT · WORK RECORD') && !tvR6passHtml.includes('VERIFIED BY QR'), 'profile: passport footer reads "DEALCRAFT · WORK RECORD", not "VERIFIED BY QR"');
     const tvR6leak = [tvR6w.body?.workerProfile, tvR6j.body?.workerProfile, tvR6r.body?.workerProfile, tvR6p.body?.workerProfile, ...(tvR6b.body?.bids || []).map((b) => b.workerProfile)].some((p) => JSON.stringify(p).includes('01900000042') || JSON.stringify(p).includes('01900000044') || JSON.stringify(p).includes('01800000002') || JSON.stringify(p).includes('01700000001'));
     check(!tvR6leak, 'profile: no phone number in any profile payload', 'leak found');
     const tvR6passPage = await req(`/passport/${demoProfileId}`);
@@ -4570,6 +4613,22 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // Phase 6: the applink byte-identity fetch skips (warns) instead of
     // aborting the suite when egress flakes.
     check(rfSuiteSrc.includes('tvRemoteSkipped'), 'Phase 6: the raw.githubusercontent applink fetch failure path skips instead of throwing', '');
+    // 6th review (2026-11-29): trip-link disclosure — the hirer-only
+    // wording was false (the link is a bearer link). Both screens say
+    // so before any share action, in both languages.
+    check(rfAppJs.includes('Anyone with this link can view the worker') && rfAppJs.includes('Only send it to someone you trust') && rfAppJs.includes('শেয়ার চালু থাকলে, এই লিংক যার কাছে থাকবে সে ওয়ার্কারের লাইভ লোকেশন দেখতে পারবে') && rfIndexHtml.includes('Anyone with this link can view the worker') && !rfAppJs.includes('You can see it only if the worker taps Share'), '6th review: hirer trip note says anyone with the link can view the worker’s live location, in both languages (no hirer-only claim)', '');
+    check(rfWorkerHtml.includes('Anyone with this link can view your live location while sharing is on. Only send it to someone you trust.') && rfWorkerHtml.includes('আপনার লোকেশন শেয়ার করলে, এই লিংক যার কাছে থাকবে সে দেখতে পারবে। শুধু বিশ্বাস করেন এমন কাউকে লিংকটি দিন।') && !rfWorkerHtml.includes("Only this job's hirer can see your location"), '6th review: worker trip note carries the exact disclosure in both languages (no hirer-only claim)', '');
+    check(rfAppJs.includes('Live trip link copied — anyone with this link sees only this trip') && rfAppJs.includes('Only send it to someone you trust.'), '6th review: post-share note keeps the accurate wording and adds the trust sentence', '');
+    // 6th review: step 5 is "Work completed & saved", not "Done".
+    check(rfAppJs.includes("'j5s5':{bn:'কাজ সম্পন্ন ও সংরক্ষিত',en:'Work completed & saved'}") && rfIndexHtml.includes('data-i18n="j5s5">Work completed &amp; saved<'), '6th review: step 5 label reads "Work completed & saved" in app.js and index.html', '');
+    // 6th review: login says there is no password.
+    check(rfAppJs.includes("'login.helper'") && rfAppJs.includes('No password needed — verify your phone to continue.') && rfIndexHtml.includes('data-i18n="login.helper"'), '6th review: login helper reads "No password needed — verify your phone to continue."', '');
+    // 6th review: the worker page leads with a bold "Next action".
+    check(rfWorkerHtml.includes("'w.nextAction'") && rfWorkerHtml.includes('Next action') && rfWorkerHtml.includes("'<b>'+esc(label)+':</b> '+esc(msg)"), '6th review: worker step banner is labelled "Next action:" in bold at the top of the page', '');
+    // 6th review: PayProof FAQ asks how a payment is recorded, not
+    // "what is the proof" — DealCraft records acknowledgements, it
+    // does not verify payments. The answer is unchanged.
+    check(rfAppJs.includes("'f5q':{bn:'টাকা দিয়েছি — এটা কীভাবে রেকর্ড হয়?',en:'I paid — how is it recorded?'}") && !rfAppJs.includes('I paid — what is the proof?') && rfAppJs.includes('It counts as acknowledged only when the worker says'), '6th review: PayProof FAQ q5 asks "I paid — how is it recorded?" (answer unchanged)', '');
   }
 
   console.log(`REGRESSION: PASS (${passed} assertions${skipped ? `, ${skipped} skipped` : ''})`);

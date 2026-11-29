@@ -31,6 +31,22 @@ are mostly the skill's strict company-site rules applied to an app page
 (hero visual coverage 9% vs ~25% wanted, section gaps/heights, journey
 3.36 screens on a phone).
 
+**Re-run 2026-11-29 (6th review):** fresh build, round 1 of 3 —
+**GATE: FAIL 23, 0 waived, 6 WARN** (evidence: the gate's `gate.json`,
+kept outside the repo). Copy-lint re-run on the same page: **0 FAIL, 2
+WARN** — unchanged from above. The fresh round-1 count is not directly
+comparable to the old 14 (that was after 3 rounds plus the 3 waivers);
+the count is higher partly because no waivers are applied in the fresh
+build. Most actionable findings: the hero title "CLEAR PRICE. / CLEAR
+WORK." is clipped 15px at the bottom (cut-text ×2), the "ILLUSTRATIVE
+RECORD" caption reads 2.82:1 (#555555 on #000000, needs 4.5:1), and the
+page is 1289px wide on a 1280px screen (off-viewport, sideways scroll).
+The rest are the same class as before — the skill's company-site rules
+on an app page (hero actions 4–5 vs at most 2, placeholder "#" hrefs on
+links whose real targets are set by JS at runtime, split/edge alignment,
+focus-ring contrast). No fixes were applied in this pass — the gate was
+re-run and reported, not redesigned; the FAILs are a December item.
+
 ## Fonts
 
 Fonts load from Google Fonts only (linked in every page's `<head>`:

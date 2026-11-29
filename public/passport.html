@@ -77,7 +77,7 @@ body.pp-page main{min-width:0}
       </div>
       <div class="pp-qr"><img id="p-qr" alt="WorkPassport QR code"></div>
     </div>
-    <p class="pp-id-foot" data-i18n="p.foot">DEALCRAFT · VERIFIED BY QR</p>
+    <p class="pp-id-foot" data-i18n="p.foot">DEALCRAFT · WORK RECORD</p>
   </div>
   </div>
   </div>
@@ -123,9 +123,10 @@ var PI18N={
  'p.jobNo':{bn:'কাজ নং',en:'Job no.'},
  'p.note':{bn:'টাকার অঙ্ক, ক্লায়েন্টের নাম আর ছবি ওয়ার্কার না চাইলে দেখানো হয় না।',en:'Amounts, client names and photos are shown only if the worker enabled them.'},
  'p.sub':{bn:'WORKPASSPORT · দুই পক্ষের নিশ্চিত করা কাজ',en:'WORKPASSPORT · MUTUALLY CONFIRMED WORK'},
- 'p.foot':{bn:'DEALCRAFT · QR দিয়ে যাচাই করা',en:'DEALCRAFT · VERIFIED BY QR'},
+ 'p.foot':{bn:'DEALCRAFT · কাজের রেকর্ড',en:'DEALCRAFT · WORK RECORD'},
  'p.home':{bn:'DealCraft হোম',en:'DealCraft home'},
  'p.profileVerified':{bn:'✓ ফোন যাচাই করা',en:'✓ Phone verified'},
+ 'p.profileSample':{bn:'নমুনা প্রোফাইল',en:'Sample profile'},
  'p.profileJobs':{bn:'সম্পন্ন কাজের রেকর্ড',en:'Completed work records'},
  'p.profileHirers':{bn:'আলাদা হায়ারার',en:'Distinct hirers'},
  'p.profileSince':{bn:'সদস্য',en:'Member since'},
@@ -152,7 +153,7 @@ function pApplyLang(){document.documentElement.lang=pLang;
  localStorage.setItem('dc_lang',pLang);
  var qr=$('p-qr'); if(qr)qr.alt=pLang==='bn'?'WorkPassport QR কোড':'WorkPassport QR code';
  /* Re-render the profile card in the new language (same renderer). */
- var profBox=$('p-profile'); if(profBox&&pLastProfile)profBox.innerHTML=pRenderProfileCard(pLastProfile);
+ var profBox=$('p-profile'); if(profBox&&pLastProfile)profBox.innerHTML=pRenderProfileCard(pLastProfile,pLastIsDemo);
  /* Re-render the paged jobs list in the new language (same page). */
  if(pEntries.length&&!$('p-body').hidden)pRenderJobs();}
 function $(id){return document.getElementById(id);}
@@ -172,7 +173,8 @@ function pProfileInitials(name){
  return (parts[0].charAt(0)+(parts.length>1?parts[parts.length-1].charAt(0):'')).toUpperCase();
 }
 var pLastProfile=null;
-function pRenderProfileCard(p){
+var pLastIsDemo=false;
+function pRenderProfileCard(p,isDemo){
  if(!p)return '';
  var name=p.name||((PI18N['p.profileWorker']||{bn:'DealCraft ওয়ার্কার',en:'DealCraft worker'})[pLang]||'DealCraft worker');
  var trade=pTradeLabel(p.trade)||'—';
@@ -189,6 +191,7 @@ function pRenderProfileCard(p){
   +'<h3 class="pc-name">'+esc(name)+'</h3>'
   +'<p class="pc-trade">'+esc(trade)+'</p>'
   +'<span class="pill pill-orange pc-verified">'+esc(L('p.profileVerified'))+'</span>'
+  +(isDemo?'<span class="pill pill-grey pc-sample">'+esc(L('p.profileSample'))+'</span>':'')
   +'<div class="pc-facts">'
   +'<div class="pc-fact"><b>'+esc(jobs)+'</b><span>'+esc(L('p.profileJobs'))+'</span></div>'
   +'<div class="pc-fact"><b>'+esc(hirers)+'</b><span>'+esc(L('p.profileHirers'))+'</span></div>'
@@ -249,7 +252,11 @@ async function load(){
   /* Profile card above the ID card, from the workerProfile on this
      same response (falls back to the passport fields if absent). */
   pLastProfile=d.workerProfile||{name:p.workerName||null,trade:(p.trades&&p.trades[0])||null,photoUrl:null,phoneVerified:true,completedJobs:p.completedJobs,distinctHirers:p.distinctHirers,memberSince:d.memberSince||null};
-  var profBox=$('p-profile'); if(profBox)profBox.innerHTML=pRenderProfileCard(pLastProfile);
+  /* A profile whose counted entries are all demo jobs is a sample:
+     the API carries isDemo at the top level (the workerProfile shape
+     is pinned to 7 fields), so the card is labelled "Sample profile". */
+  pLastIsDemo=!!d.isDemo;
+  var profBox=$('p-profile'); if(profBox)profBox.innerHTML=pRenderProfileCard(pLastProfile,pLastIsDemo);
   $('p-name').textContent=p.workerName||p.name||(pLang==='bn'?'DealCraft ওয়ার্কার':'DealCraft worker');
   /* P2: the ID card no longer carries the four stats — they already live
      on the profile card above it. */

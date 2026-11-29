@@ -982,10 +982,18 @@ function passportData(workerPhone) {
     const { hirerId, ...rest } = j;
     return rest;
   });
+  // A profile whose counted entries are ALL demo jobs is a sample
+  // profile (the guided demo's worker): the passport page labels it
+  // so seeded data is never presented as a real worker's record. A
+  // real worker with some demo history is not a sample.
+  const isDemo = publicEntries.length > 0 && publicEntries.every((e) => {
+    const job = getJob(e.jobId);
+    return job && job.demo_visitor != null;
+  });
   // The worker's name comes from the User table — the phone number is an
   // identifier, not a name, and must not be shown as one. No phone number
   // is returned in the public shape at all.
-  return { profileId: getOrCreateProfileId(workerPhone), workerName: worker ? worker.name : undefined, trades, completedJobs: publicEntries.length, distinctHirers, entries: publicEntries };
+  return { profileId: getOrCreateProfileId(workerPhone), workerName: worker ? worker.name : undefined, trades, completedJobs: publicEntries.length, distinctHirers, entries: publicEntries, isDemo };
 }
 // ---------------------------------------------------------------- applink callbacks
 // Callback endpoints named in APPLINK-APP-CREATION.md (Callback URL).

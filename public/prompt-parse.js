@@ -132,11 +132,26 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
   // tvSunday, tvP11a Bangla Friday -> tvFriday, all via tvNextWeekday
   // (num - today + 7) % 7). Changing it would break tvP4 on Sundays
   // and tvP1/tvP11a on Fridays. Left as-is; needs the coordinator.
-  const lastAlt = WEEKDAYS.flatMap((w) => w.names).map(escapeRe).join('|');
-  m = wordRe('(?:by\\s+)?(?:last\\s+|গত\\s*)(' + lastAlt + ')').exec(low);
+  const wdAlt = WEEKDAYS.flatMap((w) => w.names).map(escapeRe).join('|');
+  // A Bangla weekday may carry a trailing inflection — "শুক্রবারে"
+  // (on Friday), "শুক্রবারের" (Friday's), "শুক্রবারের মধ্যে" (by
+  // Friday). The suffix is part of the deadline span: leaving it
+  // behind garbled the scope ("আগামী সপ্তাহে" left a dangling ে).
+  const wdSuffix = '(?:ের|এর|র|ে)?(?:\\s*মধ্যে)?';
+  m = wordRe('(?:by\\s+)?(?:last\\s+|গত\\s*)(' + wdAlt + ')' + wdSuffix).exec(low);
   if (m) {
     const wd = WEEKDAYS.find((w) => w.names.some((n) => n.toLowerCase() === m[1].toLowerCase()));
     if (wd) push(m.index, m.index + m[0].length, addDaysIso(todayIso, -(((todayNum - wd.num + 7) % 7) || 7)));
+  }
+
+  // "next Friday" / "আগামী শুক্রবার" — the Friday of NEXT week: the
+  // plain next occurrence plus 7 days. The span covers "next" so it
+  // does not dangle in the scope ("paint room 18000 next Friday"
+  // used to leave "next" behind and give this Friday).
+  m = wordRe('(?:by\\s+)?(?:next\\s+|আগামী\\s*)(' + wdAlt + ')' + wdSuffix).exec(low);
+  if (m) {
+    const wd = WEEKDAYS.find((w) => w.names.some((n) => n.toLowerCase() === m[1].toLowerCase()));
+    if (wd) push(m.index, m.index + m[0].length, addDaysIso(todayIso, ((wd.num - todayNum + 7) % 7) + 7));
   }
 
   // Weekdays: "Friday", "by Friday", "শুক্রবার" — the next occurrence
@@ -144,8 +159,7 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
   // A trailing "ের মধ্যে" / "এর মধ্যে" / "র মধ্যে" ("by Friday",
   // "within Friday") is part of the deadline span: leaving it behind
   // garbled the scope ("শুক্রবারের মধ্যে" left "ের মধ্যে" in it).
-  const wdAlt = WEEKDAYS.flatMap((w) => w.names).map(escapeRe).join('|');
-  m = wordRe('(?:by\\s+)?(' + wdAlt + ')(?:\\s*(?:ের|এর|র)?\\s*মধ্যে)?').exec(low);
+  m = wordRe('(?:by\\s+)?(' + wdAlt + ')' + wdSuffix).exec(low);
   if (m) {
     const wd = WEEKDAYS.find((w) => w.names.some((n) => n.toLowerCase() === m[1].toLowerCase()));
     if (wd) push(m.index, m.index + m[0].length, addDaysIso(todayIso, (wd.num - todayNum + 7) % 7));
@@ -156,7 +170,7 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
   // "by tomorrow"); an unparsed date keeps its connector in the scope
   // and the missing-deadline question asks instead.
   const rel = [
-    { re: wordRe('(?:by\\s+)?next\\s+week|আগামী\\s*সপ্তাহ'), days: 7 },
+    { re: wordRe('(?:by\\s+)?next\\s+week|আগামী\\s*সপ্তাহে?'), days: 7 },
     { re: wordRe('(?:by\\s+)?(?:within\\s+)?(?:a|one)\\s+week|এক\\s*সপ্তাহের?\\s*মধ্যে'), days: 7 },
     { re: wordRe('(?:by\\s+)?(?:in|within)\\s+(\\d+)\\s+days?|(\\d+)\\s*দিনের?\\s*মধ্যে|(\\d+)\\s*দিনে'), days: null },
     { re: wordRe('(?:by\\s+)?day\\s+after\\s+tomorrow|পরশু'), days: 2 },
@@ -182,23 +196,50 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
 // default to ELECTRICIAN — trade stays null and the chat asks "Which
 // trade?" (server/src/prompt-parse.js mirrors this rule).
 const TRADE_KEYWORDS = [
-  { trade: 'ELECTRICIAN', words: ['ইলেকট্রিশিয়ান', 'ইলেকট্রিক মিস্ত্রি', 'ইলেকট্রিক মিস্ত্রী', 'ইলেকট্রিকের', 'ইলেকট্রিক', 'electric mistri', 'electrician', 'electrical', 'rewiring', 'rewire', 'wiring', 'রিওয়্যারিং', 'ওয়্যারিং', 'ওয়ারিং', 'বিদ্যুতের', 'বিদ্যুৎ', 'switch', 'socket', 'ফ্যান', 'fan', 'সুইচ', 'light', 'bulb', 'লাইট'] },
-  { trade: 'PAINTER', words: ['পেইন্টার', 'পেইন্ট', 'রং', 'রঙ', 'painter', 'painting', 'paint'] },
-  { trade: 'PLUMBER', words: ['প্লাম্বার', 'প্লাম্বিং', 'plumber', 'plumbing', 'পাইপ', 'pipe', 'ট্যাপ', 'tap', 'লিক', 'leak', 'drain', 'faucet'] },
+  { trade: 'ELECTRICIAN', words: ['ইলেকট্রিশিয়ান', 'ইলেকট্রিক মিস্ত্রি', 'ইলেকট্রিক মিস্ত্রী', 'ইলেকট্রিকের', 'ইলেকট্রিক', 'electric mistri', 'electrician', 'electricians', 'electrical', 'rewiring', 'rewire', 'wiring', 'রিওয়্যারিং', 'ওয়্যারিং', 'ওয়ারিং', 'বিদ্যুতের', 'বিদ্যুৎ', 'switch', 'socket', 'ফ্যান', 'fan', 'সুইচ', 'light', 'bulb', 'লাইট'] },
+  { trade: 'PAINTER', words: ['পেইন্টার', 'পেইন্ট', 'রং', 'রঙ', 'painter', 'painters', 'painting', 'paint', 'repaint', 'repainting'] },
+  { trade: 'PLUMBER', words: ['প্লাম্বার', 'প্লাম্বিং', 'plumber', 'plumbers', 'plumbing', 'পাইপ', 'pipe', 'ট্যাপ', 'tap', 'লিক', 'leak', 'drain', 'faucet'] },
 ];
 
+// Negation: a trade word the user explicitly rules out ("not
+// electrical", "no plumbing", "ইলেকট্রিক ছাড়া") must not count.
+// The check stays inside the word's own comma-clause — "পেইন্ট না,
+// প্লাম্বিং" negates paint, not plumbing — and looks at most two
+// words back ("don't need electrical") or the word right after
+// (Bangla postpositions: "ইলেকট্রিক ছাড়া", "ইলেকট্রিক না").
+const NEG_BEFORE = ['not', 'no', 'without', "don't", 'never', 'না'];
+const NEG_AFTER = ['ছাড়া', 'ব্যতীত', 'না', 'নয়'];
+function isNegated(low, start, end) {
+  const beforeClause = low.slice(0, start).split(/[,;।]/).pop() || '';
+  const beforeWords = beforeClause.split(/[\s]+/).filter(Boolean).slice(-2);
+  if (beforeWords.some((w) => NEG_BEFORE.includes(w.toLowerCase()))) return true;
+  const afterClause = (low.slice(end).split(/[,;।]/)[0] || '').trimStart();
+  const afterWord = afterClause.split(/[\s]+/).filter(Boolean)[0];
+  if (afterWord && NEG_AFTER.includes(afterWord.toLowerCase())) return true;
+  return false;
+}
+
+// All distinct trades mentioned (negated hits excluded). One trade:
+// that trade, earliest hit (the old behaviour). Two or more: null —
+// the chat asks the user to choose ("Which trade — electrician,
+// painter, or plumber?") instead of silently picking one
+// ("bathroom paint and pipe fix" used to come back PAINTER).
 function tradeMatch(low) {
-  let best = null;
+  const byTrade = {};
   for (const t of TRADE_KEYWORDS) {
     for (const w of t.words) {
-      const hit = wordRe(escapeRe(w)).exec(low);
-      if (hit && (best == null || hit.index < best.start)) {
-        best = { trade: t.trade, start: hit.index, end: hit.index + hit[0].length, word: w };
+      const re = wordReG(escapeRe(w));
+      let hit;
+      while ((hit = re.exec(low)) !== null) {
+        if (isNegated(low, hit.index, hit.index + hit[0].length)) continue;
+        (byTrade[t.trade] = byTrade[t.trade] || []).push({ start: hit.index, end: hit.index + hit[0].length, word: w });
       }
     }
   }
-  if (best) return best;
-  return null;
+  const trades = Object.keys(byTrade);
+  if (trades.length !== 1) return null;
+  const hits = byTrade[trades[0]].sort((a, b) => a.start - b.start);
+  return { trade: trades[0], start: hits[0].start, end: hits[0].end, word: hits[0].word };
 }
 
 // Every occurrence of the matched trade word, not just the first: the
@@ -239,14 +280,43 @@ function advanceSpans(text) {
   return out;
 }
 
+// Phone numbers are never a price: a run of 10+ digits, or a
+// Bangladeshi mobile in +880 / 880 / 01 form. ("electrician rewiring
+// 01700000001" used to give ৳1,700,000,001.) Phone spans are also
+// masked out of the scope and the description — a phone number is
+// not part of the job.
+function phoneSpans(text) {
+  const out = [];
+  const re = /\+?8801[3-9][0-9]{8}|01[3-9][0-9]{8}|[0-9]{10,}/g;
+  let hit;
+  while ((hit = re.exec(text)) !== null) out.push({ start: hit.index, end: hit.index + hit[0].length });
+  return out;
+}
+
+// Area / unit values are never a price: a number followed by a unit
+// ("1200 sqft" used to give ৳1,200). The span covers number + unit;
+// the caller excludes it from the price only — the size stays in the
+// scope, it is part of the job.
+const UNIT_WORDS = 'sq\\s*\\.?\\s*ft|sqft|sq\\s*\\.?\\s*m|sqm|m2|m²|ft2|square\\s+feet|square\\s+foot|sq\\s+yards?|sqyd|kanal|katha|bigha|decimal|শতক|স্কয়ার\\s*ফুট|বর্গ\\s*ফুট';
+function unitSpans(text) {
+  const out = [];
+  const re = new RegExp('([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(?:' + UNIT_WORDS + ')', 'giu');
+  let hit;
+  while ((hit = re.exec(text)) !== null) out.push({ start: hit.index, end: hit.index + hit[0].length });
+  return out;
+}
+
 // The price is the number next to a currency word or a multiplier that
 // is NOT an advance amount — "electrician 18000 taka 5000 advance by
 // Friday" gives 18000, not 5000 (the old code matched "taka 5000"
 // first). Multipliers: "12 হাজার টাকা" -> 12000, "18k" -> 18000,
-// "লাখ"/"লক্ষ" -> x100000. Earliest marked candidate wins; the bare
-// fallback (largest number >= 100) excludes advance amounts too.
-function priceMatch(masked, adv) {
-  const inAdvance = (s, e) => adv.some((a) => s < a.end && e > a.start);
+// "লাখ"/"লক্ষ" -> x100000. A phone number or an area value is never a
+// price either. If several plausible numbers remain, do not guess:
+// the price comes back null and the chat asks for it separately.
+// Earliest marked candidate wins when exactly one remains; the bare
+// fallback (a single number >= 100) excludes advance amounts too.
+function priceMatch(masked, excl) {
+  const inExcl = (s, e) => excl.some((a) => s < a.end && e > a.start);
   const numPat = '([0-9][0-9,]*(?:\\.[0-9]+)?)';
   const multPat = '(?:\\s*(হাজার|লাখ|লক্ষ|k))?';
   const rawNum = (s) => Number(String(s).replace(/,/g, ''));
@@ -267,22 +337,34 @@ function priceMatch(masked, adv) {
     marked.push({ value: Math.round(rawNum(hit[1]) * mult), start: hit.index, end: hit.index + hit[0].length, numStart, numEnd: numStart + hit[1].length });
   }
   marked.sort((a, b) => a.start - b.start);
-  for (const c of marked) {
-    if (inAdvance(c.numStart, c.numEnd)) continue;
+  // The two marked loops can find the same number twice ("৳18000
+  // টাকা" is one price, not two) — dedupe on the number span.
+  const seenNum = new Set();
+  const liveMarked = marked.filter((c) => {
+    if (inExcl(c.numStart, c.numEnd)) return false;
+    const key = c.numStart + ':' + c.numEnd;
+    if (seenNum.has(key)) return false;
+    seenNum.add(key);
+    return true;
+  });
+  if (liveMarked.length === 1) {
+    const c = liveMarked[0];
     return { value: c.value, start: c.start, end: c.end };
   }
-  // Bare number: the largest one of 100 or more ("2 bedroom" must never
+  if (liveMarked.length > 1) return null; // several marked prices: ask, do not guess
+  // Bare number: a single number of 100 or more ("2 bedroom" must never
   // win over the price). Deadline spans are already masked out, so a
-  // "4 Dec" can never be read as a price.
-  let best = null;
+  // "4 Dec" can never be read as a price. Several bare numbers: ask.
+  const bareNums = [];
   const bare = /[0-9][0-9,]*(?:\.[0-9]+)?/g;
   while ((hit = bare.exec(masked)) !== null) {
     const v = toNumber(hit[0]);
-    if (v >= 100 && !inAdvance(hit.index, hit.index + hit[0].length) && (best == null || v > best.value)) {
-      best = { value: v, start: hit.index, end: hit.index + hit[0].length };
+    if (v >= 100 && !inExcl(hit.index, hit.index + hit[0].length)) {
+      bareNums.push({ value: v, start: hit.index, end: hit.index + hit[0].length });
     }
   }
-  return best;
+  if (bareNums.length === 1) return bareNums[0];
+  return null;
 }
 
 function toNumber(s) {
@@ -322,10 +404,16 @@ function parsePrompt(text) {
   // Price is matched on text with the deadline span blanked out.
   // Advance amounts are computed on the same masked text and excluded
   // from the price — and masked out of the scope/description too.
+  // Phone numbers and area values are excluded from the price the
+  // same way; phone spans are masked out of the scope/description
+  // too, while area spans stay in the scope (the size is part of
+  // the job).
   let masked = low;
   if (deadline) masked = masked.slice(0, deadline.start) + ' '.repeat(deadline.end - deadline.start) + masked.slice(deadline.end);
   const adv = advanceSpans(masked);
-  const price = priceMatch(masked, adv);
+  const phone = phoneSpans(masked);
+  const unit = unitSpans(masked);
+  const price = priceMatch(masked, [...adv, ...phone, ...unit]);
   const trade = tradeMatch(low);
 
   const missing = [];
@@ -345,8 +433,8 @@ function parsePrompt(text) {
   const tradeSpans = tradeOccurrences(low, trade ? trade.word : null).filter(function (s) {
     return !/^\s*করতে(?![\p{L}\p{N}])/u.test(low.slice(s.end));
   });
-  const description = cleanDescription(norm, [...tradeSpans, price, deadline, ...adv]);
-  const scope = cleanDescription(norm, [price, deadline, ...adv]);
+  const description = cleanDescription(norm, [...tradeSpans, price, deadline, ...adv, ...phone]);
+  const scope = cleanDescription(norm, [price, deadline, ...adv, ...phone]);
 
   return {
     trade: trade ? trade.trade : null,

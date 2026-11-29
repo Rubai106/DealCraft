@@ -36,13 +36,13 @@ var I18N={
 'f2q':{bn:'ওয়ার্কারের কি টাকা দিতে হয়?',en:'Does a worker have to pay?'},'f2a':{bn:'না। ওয়ার্কারের জন্য DealCraft সবসময় ফ্রি।',en:'No. DealCraft is always free for workers.'},
 'f3q':{bn:'OTP না দিলে কী হবে?',en:'What if the OTP is not given?'},'f3a':{bn:'রেকর্ড তৈরি হবে না। দুই পক্ষের OTP নিশ্চিতকরণ ছাড়া কোনো রেকর্ড কার্যকর হয় না।',en:'No record is made. Without OTP confirmation from both sides, no record takes effect.'},
 'f4q':{bn:'দাম বদলাতে চাইলে?',en:'What if I want to change the price?'},'f4a':{bn:'ChangeLock-এ লিখিত প্রস্তাব দিন। অপর পক্ষ মানলে নতুন দাম কার্যকর হয়, না মানলে পুরনো দামই থাকে।',en:'Send a written proposal in ChangeLock. The new price applies only if the other side accepts; otherwise the old price stands.'},
-'f5q':{bn:'টাকা দিয়েছি — প্রমাণ কী?',en:'I paid — what is the proof?'},'f5a':{bn:'PayProof-এ টাকার রেকর্ড করুন। ওয়ার্কার “পেয়েছি” বললে তবেই সেটি স্বীকৃত হয়।',en:'Record it in PayProof. It counts as acknowledged only when the worker says “Received”.'},
+'f5q':{bn:'টাকা দিয়েছি — এটা কীভাবে রেকর্ড হয়?',en:'I paid — how is it recorded?'},'f5a':{bn:'PayProof-এ টাকার রেকর্ড করুন। ওয়ার্কার “পেয়েছি” বললে তবেই সেটি স্বীকৃত হয়।',en:'Record it in PayProof. It counts as acknowledged only when the worker says “Received”.'},
 'f6q':{bn:'মত না মিললে কী করব?',en:'What if we disagree?'},'f6a':{bn:'Dispute খুলুন — দুই পক্ষের বক্তব্য এক জায়গায় থাকবে। ResolvePack PDF ডাউনলোড করে রাখতে পারবেন।',en:'Open a dispute — both sides\u2019 statements stay in one place. You can download the ResolvePack PDF.'},
 'f7q':{bn:'WorkPassport কী?',en:'What is WorkPassport?'},'f7a':{bn:'ওয়ার্কারের কাজের পরিচয়পত্র — কতটি কাজ শেষ হয়েছে, কোন ধরনের কাজ। টাকার অঙ্ক, ক্লায়েন্টের নাম আর ছবি ওয়ার্কার না চাইলে দেখানো হয় না।',en:'A worker\u2019s work identity — how many jobs were completed, and what kind. Amounts, client names and photos stay hidden unless the worker enables them.'},
 'f8q':{bn:'AppLink কি সবার ফোনে কাজ করে?',en:'Does AppLink work on every phone?'},'f8a':{bn:'না। AppLink শুধু Banglalink গ্রাহকদের কাছে পৌঁছায়। অন্য অপারেটরের ক্ষেত্রে SMS/OTP পৌঁছাবে না।',en:'No. AppLink reaches Banglalink subscribers only. SMS/OTP will not reach other operators.'},
 'app.title':{bn:'অ্যাপ — রেকর্ড শুরু করুন',en:'App — start a record'},
 'app.lede':{bn:'ফোন নম্বর দিয়ে লগইন করুন। OTP আসবে SMS-এ।',en:'Log in with your phone number. The OTP arrives by SMS.'},
-'login.title':{bn:'লগইন — ফোন + OTP',en:'Log in — phone + OTP'},'login.sub':{bn:'হায়ারার হিসেবে লগইন করুন।',en:'Log in as a hirer.'},
+'login.title':{bn:'লগইন — ফোন + OTP',en:'Log in — phone + OTP'},'login.sub':{bn:'হায়ারার হিসেবে লগইন করুন।',en:'Log in as a hirer.'},'login.helper':{bn:'পাসওয়ার্ড লাগবে না — ফোন যাচাই করে এগিয়ে যান।',en:'No password needed — verify your phone to continue.'},
 'login.phone':{bn:'ফোন নম্বর',en:'Phone number'},'login.name':{bn:'আপনার নাম (ঐচ্ছিক)',en:'Your name (optional)'},
 'login.banglalinkNote':{bn:'SMS যাচাই কোড পেতে Banglalink নম্বর ব্যবহার করুন। অন্য অপারেটরে OTP এখনো চালু হয়নি।',en:'Use a Banglalink number to receive the SMS verification code. Other operators are not supported for OTP yet.'},
 'login.send':{bn:'OTP পাঠান',en:'Send OTP'},'login.otp':{bn:'OTP কোড',en:'OTP code'},'login.verify':{bn:'যাচাই করুন ও লগইন করুন',en:'Verify & log in'},'login.back':{bn:'ফিরে যান',en:'Back'},
@@ -115,7 +115,7 @@ var I18N={
 'foot.text':{bn:'DealCraft কোনো টাকা রাখে না — শুধু টাকা দেওয়ার স্বীকৃতি লিখে রাখে।',en:'DealCraft holds no money — payment acknowledgements only.'},
 'foot.title':{bn:'ফোনে কাজ শুরু হয়।',en:'Work starts on the phone.'},
 'loc.title':{bn:'লাইভ লোকেশন',en:'Live location'},
-'loc.privacy':{bn:'ওয়ার্কার নিজে শেয়ার চাপলেই কেবল আপনি দেখতে পাবেন — শুধু কাজ চলাকালীন। কাজ বন্ধ হলে লোকেশন মুছে যায়।',en:'You can see it only if the worker taps Share — only while the job is active. Location is deleted when the job closes.'},
+'loc.privacy':{bn:'শেয়ার চালু থাকলে, এই লিংক যার কাছে থাকবে সে ওয়ার্কারের লাইভ লোকেশন দেখতে পারবে। শুধু বিশ্বাস করেন এমন কাউকে লিংকটি দিন।',en:'Anyone with this link can view the worker’s live location while sharing is on. Only send it to someone you trust.'},
 'loc.notSharing':{bn:'শেয়ার করছে না',en:'Not sharing'},
 'loc.stopped':{bn:'শেয়ার বন্ধ',en:'Sharing stopped'},
 'loc.enRoute':{bn:'আসছে',en:'En route'},
@@ -246,7 +246,7 @@ var I18N={
 'j5s2':{bn:'দুজনে নিশ্চিত করুন',en:'Both confirm'},
 'j5s3':{bn:'ঐচ্ছিক লোকেশন',en:'Optional location'},
 'j5s4':{bn:'পেমেন্ট রেকর্ড',en:'Record payment'},
-'j5s5':{bn:'শেষ',en:'Done'},
+'j5s5':{bn:'কাজ সম্পন্ন ও সংরক্ষিত',en:'Work completed & saved'},
 'demo.liveTag':{bn:'সিমুলেটেড প্রিভিউ · ঢাকা',en:'SIMULATED PRODUCT PREVIEW · DHAKA'},
 'demo.play':{bn:'▶ চালান',en:'▶ Play'},
 'demo.pause':{bn:'⏸ থামান',en:'⏸ Pause'},
@@ -263,6 +263,7 @@ var I18N={
 'trip.linkLabel':{bn:'লাইভ ট্রিপ লিংক',en:'Live trip link'},
 'trip.linkReady':{bn:'লাইভ ট্রিপ লিংক তৈরি — উপরের লিংকটি ব্যবহার করুন।',en:'Live trip link ready — use the link above.'},
 'profile.verified':{bn:'✓ ফোন যাচাই করা',en:'✓ Phone verified'},
+'profile.sample':{bn:'নমুনা প্রোফাইল',en:'Sample profile'},
 'profile.jobs':{bn:'সম্পন্ন কাজ',en:'Completed jobs'},
 'profile.hirers':{bn:'আলাদা হায়ারার',en:'Distinct hirers'},
 'profile.since':{bn:'সদস্য',en:'Member since'},
@@ -354,7 +355,7 @@ var I18N={
 'receipt.fpVerify':{bn:'রেকর্ড ফিঙ্গারপ্রিন্ট — যাচাই করতে Verify চাপুন',en:'Record fingerprint — tap Verify to check'},
 'receipt.trade':{bn:'কাজের ধরন',en:'Trade'},
 'receipt.worker':{bn:'ওয়ার্কার',en:'Worker'},
-'trip.copiedNote':{bn:'লাইভ ট্রিপ লিংক কপি হয়েছে — এই লিংক যার কাছে আছে, সে শুধু এই ট্রিপের লোকেশন দেখতে পাবে, ফোন নম্বর নয়।',en:'Live trip link copied — anyone with this link sees only this trip’s location, no phone number.'},
+'trip.copiedNote':{bn:'লাইভ ট্রিপ লিংক কপি হয়েছে — এই লিংক যার কাছে আছে, সে শুধু এই ট্রিপের লোকেশন দেখতে পাবে, ফোন নম্বর নয়। শুধু বিশ্বাস করেন এমন কাউকে লিংকটি দিন।',en:'Live trip link copied — anyone with this link sees only this trip’s location, no phone number. Only send it to someone you trust.'},
 'more.navChange':{bn:'বদল',en:'Change'},
 'more.changeDesc':{bn:'দাম বা পরিধির প্রস্তাব দেখুন।',en:'Review a price or scope proposal.'},
 'more.disputeDesc':{bn:'দুই পক্ষের বক্তব্য একসাথে রাখুন।',en:'Keep both sides’ statements together.'},
@@ -715,6 +716,7 @@ function renderProfileCard(p,opts){
   +'<h3 class="pc-name">'+esc(name)+'</h3>'
   +'<p class="pc-trade">'+esc(trade)+'</p>'
   +'<span class="pill pill-orange pc-verified">'+esc(t('profile.verified'))+'</span>'
+  +(opts.isDemo?'<span class="pill pill-grey pc-sample">'+esc(t('profile.sample'))+'</span>':'')
   +'<div class="pc-facts">'
   +'<div class="pc-fact"><b>'+esc(jobs)+'</b><span>'+esc(t('profile.jobs'))+'</span></div>'
   +'<div class="pc-fact"><b>'+esc(hirers)+'</b><span>'+esc(t('profile.hirers'))+'</span></div>'
@@ -1563,7 +1565,7 @@ function renderDetail(job){
     The profile rides on the job-detail response (full.workerProfile);
     a job opened from cache predating it simply shows no card. */
  var dp=$('detail-profile');
- if(dp){var wp=full.workerProfile||job.workerProfile||null;dp.innerHTML=wp?renderProfileCard(wp):'';}
+ if(dp){var wp=full.workerProfile||job.workerProfile||null;var dj=full.job||job;dp.innerHTML=wp?renderProfileCard(wp,{isDemo:dj&&dj.demo_visitor!=null}):'';}
  /* One-tap call: a real tel: link to the worker, set from the record. */
  var callBtn=$('btn-call-detail');
  if(callBtn){var ph=jobPhone(job);if(ph){callBtn.href='tel:'+ph.replace(/[^0-9+]/g,'');callBtn.hidden=false;}else callBtn.hidden=true;}

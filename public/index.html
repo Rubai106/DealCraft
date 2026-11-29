@@ -82,7 +82,7 @@
       <li><b>2</b><span data-i18n="j5s2">Both confirm</span></li>
       <li><b>3</b><span data-i18n="j5s3">Optional location</span></li>
       <li><b>4</b><span data-i18n="j5s4">Record payment</span></li>
-      <li><b>5</b><span data-i18n="j5s5">Done</span></li>
+      <li><b>5</b><span data-i18n="j5s5">Work completed &amp; saved</span></li>
     </ol>
   </div>
   <div class="hero-visual">
@@ -146,6 +146,7 @@
     <h3 class="app-title" data-i18n="login.title">লগইন — ফোন + OTP</h3>
     <p class="lede" data-i18n="app.lede">ফোন নম্বর দিয়ে লগইন করুন। OTP আসবে SMS-এ।</p>
     <p data-i18n="login.sub">Hirer হিসেবে লগইন করুন।</p>
+    <p class="small" data-i18n="login.helper">No password needed — verify your phone to continue.</p>
     <form id="form-login">
       <label for="login-phone" data-i18n="login.phone">Phone number</label>
       <input id="login-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" required>
@@ -356,7 +357,7 @@
           <div id="loc-map" hidden></div>
           <div id="loc-fallback" hidden><div id="loc-fallback-svg" style="width:100%;flex:1;min-height:0"></div><p id="loc-fallback-text" class="small" style="margin:0"></p><button type="button" id="btn-loc-retry" class="btn btn-dark-ghost btn-sm" data-i18n="loc.retry">Try map again</button></div>
           <p class="small" id="loc-nomap" hidden data-i18n="loc.nomap">Map did not load — showing text only.</p>
-          <p class="small" data-i18n="loc.privacy">Worker shares only if they tap Share — only you can see it, only while the job is active. It stops when the job closes.</p>
+          <p class="small" data-i18n="loc.privacy">Anyone with this link can view the worker’s live location while sharing is on. Only send it to someone you trust.</p>
         </div>
         <div class="btn-row"><button class="btn btn-dark btn-3d" type="button" id="btn-share-trip" data-i18n="trip.share">Share live trip ↗</button></div>
         <p class="small" id="trip-link-note" hidden><a id="trip-link-url" class="pill" href="#" target="_blank" rel="noopener">Live trip link</a> <span id="trip-link-note-text"></span></p>

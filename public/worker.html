@@ -170,7 +170,7 @@ input[type=checkbox]{min-height:0}
 
   <section id="w-loc" hidden>
     <h2 data-i18n="w.locTitle" style="font-family:'Oswald',sans-serif">Live location</h2>
-    <p class="small" data-i18n="w.locText">Only this job's hirer sees it. It stops when the job ends.</p>
+    <p class="small" data-i18n="w.locText">Anyone with this link can view your live location while sharing is on. Only send it to someone you trust. You can stop sharing anytime.</p>
     <p><span class="pill" id="w-loc-status">বন্ধ</span></p>
     <p class="small" id="w-loc-info">—</p>
     <div id="w-loc-fallback" hidden style="border:2px solid #111;background:#FBFAF7;margin:10px 0"></div>
@@ -258,7 +258,7 @@ var WI18N={
  'w.locPause':{bn:'বিরতি',en:'Pause'},
  'w.locResume':{bn:'আবার শুরু',en:'Resume'},
  'w.locStop':{bn:'বন্ধ করুন',en:'Stop sharing'},
- 'w.locText':{bn:'এই কাজ চলাকালীন শুধু এই কাজের হায়ারার আপনার লোকেশন দেখতে পারবেন। আপনি যেকোনো সময় শেয়ার বন্ধ করতে পারবেন।',en:"Only this job's hirer can see your location while this job is active. You can stop sharing anytime."},
+ 'w.locText':{bn:'আপনার লোকেশন শেয়ার করলে, এই লিংক যার কাছে থাকবে সে দেখতে পারবে। শুধু বিশ্বাস করেন এমন কাউকে লিংকটি দিন। আপনি যেকোনো সময় শেয়ার বন্ধ করতে পারবেন।',en:"Anyone with this link can view your live location while sharing is on. Only send it to someone you trust. You can stop sharing anytime."},
  'w.stmtSend':{bn:'পাঠান',en:'Send'},
  'w.resTitle':{bn:'সমাধানের প্রস্তাব',en:'Resolution proposal'},
  'w.resText':{bn:'হায়ারার একটি সমাধানের প্রস্তাব দিয়েছে। আপনি মানলে তবেই কাজটি আবার চালু হবে — না মানলে Dispute খোলাই থাকবে।',en:'The hirer proposed a resolution. The job returns to ACTIVE only if you accept it.'},
@@ -287,6 +287,7 @@ var WI18N={
  'w.myJobsEmpty':{bn:'এখনো কোনো কাজ নেই।',en:'No jobs yet.'},
  'w.callHirer':{bn:'হায়ারারকে কল করুন',en:'Call hirer'},
  'w.profileVerified':{bn:'✓ ফোন যাচাই করা',en:'✓ Phone verified'},
+ 'w.profileSample':{bn:'নমুনা প্রোফাইল',en:'Sample profile'},
  'w.profileJobs':{bn:'সম্পন্ন কাজ',en:'Completed jobs'},
  'w.profileHirers':{bn:'আলাদা হায়ারার',en:'Distinct hirers'},
  'w.profileSince':{bn:'সদস্য',en:'Member since'},
@@ -294,6 +295,7 @@ var WI18N={
  'w.bannerStep2':{bn:'ধাপ ২ / ৫ — এই রেকর্ডটি নিশ্চিত করুন',en:'Step 2 of 5 — Confirm this record'},
  'w.bannerConfirmed':{bn:'নিশ্চিত হয়েছে ✓ — কাজের দিন লাইভ লোকেশন শেয়ার করুন',en:'Confirmed ✓ — Next: share live location on the day of work'},
  'w.bannerActive':{bn:'কাজের দিন — নিচে "লাইভ লোকেশন শেয়ার করুন" চাপুন',en:"Work day — tap 'Share live location' below"},
+ 'w.nextAction':{bn:'পরের কাজ',en:'Next action'},
  'w.resend':{bn:'কোড আবার পাঠান',en:'Resend code'},
  'w.resendIn':{bn:'আবার পাঠানো যাবে {s} সেকেন্ডে',en:'Resend in {s}s'},
  'w.otpWrong':{bn:'ভুল কোড — SMS দেখে আবার চেষ্টা করুন।',en:'Wrong code — check the SMS and try again.'},
@@ -316,7 +318,7 @@ function wApplyLang(){document.documentElement.lang=wLang;
  if(e)e.setAttribute('aria-pressed',wLang==='en'?'true':'false');
  localStorage.setItem('dc_lang',wLang);
  /* Re-render the profile card in the new language (same renderer). */
- var wpBox0=$('w-profile'); if(wpBox0&&typeof wLastProfile!=='undefined'&&wLastProfile)wpBox0.innerHTML=wRenderProfileCard(wLastProfile);
+ var wpBox0=$('w-profile'); if(wpBox0&&typeof wLastProfile!=='undefined'&&wLastProfile)wpBox0.innerHTML=wRenderProfileCard(wLastProfile,typeof wLastIsDemo!=='undefined'?wLastIsDemo:false);
  /* Re-render the step banner in the new language (same state). */
  if(typeof wSetBanner==='function'&&typeof wBannerState!=='undefined')wSetBanner(wBannerState);
  /* Re-render the location pill for the current share state (never reset it),
@@ -350,6 +352,7 @@ function wFmtDate(d){if(!d)return '—';var dt=new Date(d);if(isNaN(dt.getTime()
 var wLastSummary=null,wLastMiles=null,wLastPay=null,wLastChange=null;
 var payDecision='received', payId=q.get('paymentId')||null, changeId=null, changeDecision=null;
 var wLastProfile=null;
+var wLastIsDemo=false;
 /* The worker phone of the record now open — fetchWorkerJobs only ever
    fetches My jobs when GET /api/me returns this same phone (see below). */
 var wWorkerPhone=null;
@@ -371,7 +374,7 @@ function wProfileInitials(name){
  if(!parts.length)return 'D';
  return (parts[0].charAt(0)+(parts.length>1?parts[parts.length-1].charAt(0):'')).toUpperCase();
 }
-function wRenderProfileCard(p){
+function wRenderProfileCard(p,isDemo){
  if(!p)return '';
  var name=p.name||((WI18N['w.profileWorker']||{bn:'DealCraft ওয়ার্কার',en:'DealCraft worker'})[wLang]||'DealCraft worker');
  var trade=wTradeLabel(p.trade)||'—';
@@ -388,6 +391,7 @@ function wRenderProfileCard(p){
   +'<h3 class="pc-name">'+esc(name)+'</h3>'
   +'<p class="pc-trade">'+esc(trade)+'</p>'
   +'<span class="pill pill-orange pc-verified">'+esc(L('w.profileVerified'))+'</span>'
+  +(isDemo?'<span class="pill pill-grey pc-sample">'+esc(L('w.profileSample'))+'</span>':'')
   +'<div class="pc-facts">'
   +(jobs===0
     ?'<div class="pc-fact"><span>'+esc(L('w.firstJob'))+'</span></div>'
@@ -443,7 +447,11 @@ function wSetBanner(state){
  var b=$('w-step-banner'); if(!b)return;
  var key=state==='active'?'w.bannerActive':state==='confirmed'?'w.bannerConfirmed':'w.bannerStep2';
  b.hidden=false;
- b.textContent=(WI18N[key]||{bn:'',en:''})[wLang]||'';
+ /* The banner is the worker's "Next action" — the label is bold so the
+    one thing to do now is unmissable at the top of the page. */
+ var label=(WI18N['w.nextAction']||{bn:'পরের কাজ',en:'Next action'})[wLang]||'Next action';
+ var msg=(WI18N[key]||{bn:'',en:''})[wLang]||'';
+ b.innerHTML='<b>'+esc(label)+':</b> '+esc(msg);
  b.style.borderColor='#FF5A1F';
 }
 /* Worker "My jobs": the SMS link lands the worker in their account —
@@ -546,7 +554,11 @@ function renderWorker(r){
   /* Profile card first, record below it — from the workerProfile on
      this same response (name/trade/verified/jobs/hirers/member-since). */
   wLastProfile=r.workerProfile||null;
-  var wpBox=$('w-profile'); if(wpBox)wpBox.innerHTML=wLastProfile?wRenderProfileCard(wLastProfile):'';
+  /* A demo job's worker is a sample profile: the job row carries the
+     demo_visitor tag (real jobs never do), so the card is labelled
+     "Sample profile" and seeded data is never shown as a real record. */
+  wLastIsDemo=!!(job&&job.demo_visitor!=null);
+  var wpBox=$('w-profile'); if(wpBox)wpBox.innerHTML=wLastProfile?wRenderProfileCard(wLastProfile,wLastIsDemo):'';
   /* Price/deadline/scope live on the current version, not on the job row.
      The link endpoint returns a singular `version`; the job-detail
      endpoint (used by My-jobs খুলুন) returns `versions` — take the
