@@ -8,7 +8,7 @@ const multer = require('multer');
 const { db, init, now, setPendingProfile, takePendingProfile, createEventTriggers, DATA_DIR } = require('./db');
 const { fingerprint } = require('./fingerprint');
 const { eventHash, verifyChain, GENESIS } = require('./chain');
-const { smsSegments, shortCodeFor } = require('./sms');
+const { smsSegments, shortCodeFor, toBnDigits, formatBnMoney, formatBnDate } = require('./sms');
 const { randomToken, newId, expiryDate } = require('./tokens');
 const { FAIRSCOPE_QUESTIONS, questionsFor, computeMissingTerms, validateSkippedTerms } = require('./fairscope');
 const { getAdapter, getMode } = require('./applink');
@@ -441,6 +441,55 @@ function demoAllowed(req, res) {
   return true;
 }
 
+// Delete ONE demo job and every row that references it (demo wipe only).
+// Demo jobs are marked by Job.demo_visitor; real jobs never carry a tag
+// and are never passed here. Event rows are append-only at the storage
+// layer (a BEFORE DELETE trigger raises on any Event delete): the
+// sanctioned demo-wipe pattern drops the triggers, deletes only this
+// visitor's demo events, and recreates them — all synchronously, so no
+// other request can interleave while the triggers are down. Moved here
+// from demo.js clearDemoNamespace so the daily demo purge (retention.js)
+// deletes exactly the same rows.
+function deleteDemoJob(id) {
+  db.prepare('DELETE FROM WorkerToken WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM JobVersion WHERE job_id = ?').run(id);
+  db.exec('DROP TRIGGER IF EXISTS event_no_update; DROP TRIGGER IF EXISTS event_no_delete;');
+  try {
+    db.prepare('DELETE FROM Event WHERE job_id = ?').run(id);
+  } finally {
+    createEventTriggers();
+  }
+  db.prepare('DELETE FROM Payment WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM Photo WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM LocationShare WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM LocationTrail WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM ChangeProposal WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM Billing WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM PassportEntry WHERE job_id = ?').run(id);
+  // FK children that were missed: a shared live-trip link
+  // (TripShare.job_id REFERENCES Job) and a bid job accepted into
+  // this job (BidJob.job_id REFERENCES Job) both block DELETE FROM
+  // Job — re-seeding a demo that had shared its trip crashed the
+  // server with FOREIGN KEY constraint failed. Delete them (and the
+  // linked bid job's own bids/photos, and the job's SMS log rows)
+  // before the parent Job row.
+  db.prepare('DELETE FROM TripShare WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM SmsLog WHERE job_id = ?').run(id);
+  const linkedBidJobs = db.prepare('SELECT id FROM BidJob WHERE job_id = ?').all(id);
+  for (const b of linkedBidJobs) {
+    db.prepare('DELETE FROM Bid WHERE bid_job_id = ?').run(b.id);
+    db.prepare('DELETE FROM BidJobPhoto WHERE bid_job_id = ?').run(b.id);
+    db.prepare('DELETE FROM BidJob WHERE id = ?').run(b.id);
+  }
+  const disputes = db.prepare('SELECT id FROM Dispute WHERE job_id = ?').all(id);
+  for (const d of disputes) {
+    db.prepare('DELETE FROM DisputeResolution WHERE dispute_id = ?').run(d.id);
+    db.prepare('DELETE FROM DisputeStatement WHERE dispute_id = ?').run(d.id);
+  }
+  db.prepare('DELETE FROM Dispute WHERE job_id = ?').run(id);
+  db.prepare('DELETE FROM Job WHERE id = ?').run(id);
+}
+
 function requireAuth(req, res, next) {
   const user = authedUser(req);
   if (!user) return err(res, 401, 'authentication required');
@@ -601,22 +650,23 @@ const TRADE_BN = { ELECTRICIAN: 'ইলেকট্রিশিয়ান', PA
 // BOTH parties via the existing SMS send path (the AppLink adapter —
 // sandbox logs it, live sends it; the adapter itself is untouched):
 // trade, agreed price, deadline, milestone count, the first 8 characters
-// of the version fingerprint, ending with the record reference. Once
+// of the version fingerprint, ending with the short verify link. Once
 // only: the ACTIVE transition happens in two confirm handlers, so the
 // SUMMARY_SMS_SENT event is the guard. An SMS failure never un-activates
 // the job. Returns the exact text sent, or null when already sent.
 //
-// Item 14 (SMS cost) — STOPPED on the live text switch: the text below
-// still carries the 36-character record UUID because the passing
-// regression assertion pins `text.endsWith(job.id)`; switching to the
-// short text (trade, price, deadline, short verify link — 3 segments
-// down to 2) needs that assertion updated first (coordinator's call).
-// What DID ship in this pass, without touching the text: the segment
-// count is computed by server/src/sms.js (GSM 7-bit vs UCS-2) and logged
-// per recipient in SmsLog, and the short code (first 8 fingerprint
-// characters — the code /api/verify already resolves) is recorded in the
-// event payload as shortCode, so the metrics view reads real numbers.
-async function sendAgreementSummarySms(job) {
+// Format (Claude review 4, item 5 — user-approved 2026-11-29): Bengali
+// digits, thousand separators (৳১৮,০০০), a human-readable Bangla date
+// (৫ ডিসেম্বর), and NO 36-character record UUID — the message ends with
+// the short verify link (/verify?fp=<first 8 fingerprint chars>, which
+// /api/verify already resolves). The 36-char UUID was dropped and the
+// pinned assertion updated with the user's explicit approval; the
+// shorter staged 2-segment text itself is still NOT live (wiring it
+// stays gated). The segment count is computed by server/src/sms.js
+// (GSM 7-bit vs UCS-2) and logged per recipient in SmsLog, and the short
+// code is recorded in the event payload as shortCode, so the metrics
+// view reads real numbers.
+async function sendAgreementSummarySms(job, base) {
   const already = db.prepare(
     "SELECT 1 FROM Event WHERE job_id = ? AND type = 'SUMMARY_SMS_SENT' LIMIT 1"
   ).get(job.id);
@@ -626,9 +676,10 @@ async function sendAgreementSummarySms(job) {
   const fp8 = shortCodeFor(version.fingerprint);
   const milestoneCount = milestonesOf(version).length;
   const tradeBn = TRADE_BN[job.trade] || job.trade;
-  const text = 'DealCraft: আপনার কাজের রেকর্ড সক্রিয় হয়েছে — ' + tradeBn + ', ৳' + version.price
-    + ', শেষ তারিখ ' + (version.deadline || '—') + ', ' + milestoneCount + 'টি মাইলস্টোন। ফিঙ্গারপ্রিন্ট: ' + fp8
-    + '। রেকর্ড: ' + job.id;
+  const linkBase = (base || process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+  const text = 'DealCraft: আপনার কাজের রেকর্ড সক্রিয় হয়েছে — ' + tradeBn + ', ৳' + formatBnMoney(version.price)
+    + ', শেষ তারিখ ' + formatBnDate(version.deadline) + ', ' + toBnDigits(milestoneCount) + 'টি মাইলস্টোন। ফিঙ্গারপ্রিন্ট: ' + fp8
+    + '। যাচাই: ' + linkBase + '/verify?fp=' + fp8;
   const segments = smsSegments(text);
   const hirer = db.prepare('SELECT phone FROM User WHERE id = ?').get(job.hirer_id);
   const adapter = getAdapter();
@@ -1021,6 +1072,7 @@ module.exports = {
   feeStateForJob,
   isLoopback,
   demoAllowed,
+  deleteDemoJob,
   requireAuth,
   requireJobAccess,
   actorOf,

@@ -38,6 +38,15 @@ body.worker-page .big-btn{min-height:52px;font-size:17px;margin:8px 0}
 body.worker-page main section h2{font-size:22px;margin:12px 0 6px}
 body.worker-page .job-row{padding:12px}
 body.worker-page .job-row .t{font-size:17px}
+/* Worker type floor (Claude review 4, item 4): no Bangla text below
+   16px, and the job/milestone meta lines stop being tiny uppercase
+   mono — 14px sentence-case in the body font. The .m status words
+   (ACTIVE, APPROVED) arrive uppercase from the data; text-transform
+   only stops the CSS from adding more. */
+body.worker-page .job-row .m{font-size:14px;letter-spacing:0;text-transform:none;font-family:var(--sans)}
+body.worker-page .notice{font-size:16px}
+body.worker-page .small{font-size:16px}
+body.worker-page .record table{font-size:16px}
 body.worker-page .notice{padding:12px 14px;margin:10px 0}
 body.worker-page .record{padding:12px 0;margin:10px 0}
 body.worker-page .record td,body.worker-page .record th{padding:7px 4px}
@@ -170,7 +179,7 @@ input[type=checkbox]{min-height:0}
     <button class="big-btn" id="w-loc-pause" type="button" hidden data-i18n="w.locPause">Pause</button>
     <button class="big-btn" id="w-loc-resume" type="button" hidden data-i18n="w.locResume">Resume</button>
     <button class="big-btn ghost" id="w-loc-stop" type="button" hidden data-i18n="w.locStop">Stop sharing</button>
-    <p><label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="w-loc-saver" style="width:auto"> <span data-i18n="w.locSaver">ব্যাটারি সেভার — ৩০ সেকেন্ডে একবার</span></label></p>
+    <p><label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="w-loc-saver" style="width:auto"> <span data-i18n="w.locSaver">ব্যাটারি সেভার — ৩০ সেকেন্ডে একবার</span></label></p>
   </section>
 
   <section id="w-say" hidden>
@@ -196,8 +205,8 @@ input[type=checkbox]{min-height:0}
   <section id="w-passport" hidden>
     <h2 data-i18n="w.ppTitle" style="font-family:'Oswald',sans-serif">WorkPassport — my record</h2>
     <p class="small" data-i18n="w.ppText">You choose what it shows — amounts and photos. The hirer's name is shown only if the hirer allows it.</p>
-    <p><label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="w-pp-amounts" style="width:auto"> <span data-i18n="w.ppAmounts">টাকার অঙ্ক দেখান</span></label></p>
-    <p><label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="w-pp-photos" style="width:auto"> <span data-i18n="w.ppPhotos">ছবি দেখান</span></label></p>
+    <p><label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="w-pp-amounts" style="width:auto"> <span data-i18n="w.ppAmounts">টাকার অঙ্ক দেখান</span></label></p>
+    <p><label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="w-pp-photos" style="width:auto"> <span data-i18n="w.ppPhotos">ছবি দেখান</span></label></p>
     <button class="big-btn orange" id="w-pp-add" type="button" data-i18n="w.ppAdd">Add to my WorkPassport</button>
     <p class="notice" id="w-pp-done" hidden></p>
   </section>

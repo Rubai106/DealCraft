@@ -12,6 +12,7 @@ var I18N={
 'nav.how':{bn:'কীভাবে কাজ করে',en:'How it works'},'nav.price':{bn:'খরচ',en:'Price'},'nav.why':{bn:'কেন',en:'Why'},'nav.faq':{bn:'প্রশ্ন',en:'FAQ'},'nav.app':{bn:'অ্যাপ',en:'App'},
 'hero.title1':{bn:'দাম পরিষ্কার।',en:'Clear price.'},'hero.title2':{bn:'কাজ পরিষ্কার।',en:'Clear work.'},
 'hero.sub':{bn:'ইলেকট্রিশিয়ান, পেইন্টার, প্লাম্বার — শর্ত, দাম, পেমেন্ট। দুই পক্ষের সম্মতিতে লেখা।',en:'Electrician, painter, plumber — scope, price, payments. Agreed by both sides.'},
+'hero.subject':{bn:'ফোনে ঠিক হওয়া কাজ, দুই পক্ষের সম্মতিতে লেখা।',en:'A phone-call agreement, confirmed by both sides.'},
 'hero.cta1':{bn:'রেকর্ড শুরু করুন',en:'Start a record'},'hero.cta2':{bn:'ডেমো দেখুন →',en:'See the demo →'},
 'hero.corner1':{bn:'ঢাকা · বাংলাদেশ',en:'DHAKA · BANGLADESH'},'hero.corner2':{bn:'স্ক্রল করুন — রেকর্ড কীভাবে তৈরি হয় দেখুন ↓',en:'SCROLL — SEE HOW A RECORD IS MADE ↓'},
 'journey.title':{bn:'রেকর্ডের প্রতিটি ধাপ।',en:'Every step of the record.'},
@@ -360,6 +361,7 @@ var I18N={
 'more.passportDesc':{bn:'কোন সম্পন্ন কাজ দেখাবেন, তা বেছে নিন।',en:'Choose which completed jobs to show.'},
 'more.billingDesc':{bn:'শুধু হায়ারারের চার্জ ও সাবস্ক্রিপশন।',en:'Hirer charges and subscription only.'},
 'more.noResolution':{bn:'এখনো পারস্পরিক সমাধান হয়নি। দুই পক্ষের বক্তব্যই রেকর্ডে আছে। কে সঠিক, তা DealCraft ঠিক করে না।',en:'No mutual resolution yet. Both sides’ statements remain on the record. DealCraft does not decide who is right.'},
+'more.pdfUnavailable':{bn:'এই হোস্টে বাংলা PDF পাওয়া যাচ্ছে না — JSON রেকর্ডটি ডাউনলোড করুন।',en:'Bangla PDF unavailable on this host — download the JSON record instead.'},
 'more.navDispute':{bn:'সমস্যা',en:'Dispute'},
 'more.navPassport':{bn:'পাসপোর্ট',en:'Passport'},
 'more.navBilling':{bn:'বিল',en:'Billing'},
@@ -572,6 +574,22 @@ function showNotice(msg){var e=$('app-notice');if(!e)return;e.hidden=false;e.tex
 function clearNotice(){var e=$('app-notice');if(e){e.hidden=true;e.textContent='';}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function taka(n){if(n==null||n==='')return '—';return '৳'+Number(n).toLocaleString('en-IN');}
+function bnDigits(s){return String(s).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d];});}
+function takaBn(n){if(n==null||n==='')return '—';return '৳'+bnDigits(Number(n).toLocaleString('en-IN'));}
+/* One-line confirm shown in the review panel, immediately before the
+   record is created: the parsed price and deadline, in the reviewer's
+   words — "Price ৳18,000 · Deadline Fri 4 Dec — correct?" The Create
+   button below is the confirmation; the line exists so a misparsed
+   price can never slip into a money record unnoticed. */
+var DL_WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var DL_MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+var DL_MO_BN=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+function fmtDeadlineShort(iso){
+ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); if(!m)return iso||'—';
+ var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+ if(lang==='bn')return bnDigits(+m[3])+' '+DL_MO_BN[+m[2]-1];
+ return DL_WD[d.getUTCDay()]+' '+(+m[3])+' '+DL_MO[+m[2]-1];
+}
 /* Milestone titles: the three known steps are stored with a title key
    ('advance' / 'first-stage' / 'completion', see buildReview) and
    localised at render; anything else is a custom title and renders raw.
@@ -1286,8 +1304,14 @@ function locStartPolling(){
    HTML, so no Get-bids card flashes before /api/config answers. The
    ON path below un-hides them; the OFF path removes them as before. */
 var BIDDING_ON=false;
+/* PDF_ENGINE — the ResolvePack PDF engine signal from /api/config
+   (Claude review 4, item 2): 'unknown' until the server probes,
+   'chromium' when a Bangla PDF renders correctly, 'pdfkit' when it does
+   not. The ResolvePack UI reads it and, on 'pdfkit', says so and leads
+   with the JSON export instead of silently serving a garbled PDF. */
+var PDF_ENGINE='unknown';
 async function loadConfig(){
-  try{var r=await api('/api/config');BIDDING_ON=!!(r&&r.biddingEnabled);}catch(e){BIDDING_ON=false;}
+  try{var r=await api('/api/config');BIDDING_ON=!!(r&&r.biddingEnabled);PDF_ENGINE=(r&&r.pdfEngine)||'unknown';}catch(e){BIDDING_ON=false;PDF_ENGINE='unknown';}
   applyBiddingVisibility();
 }
 function applyBiddingVisibility(){
@@ -1616,6 +1640,7 @@ function renderDetail(job){
    :esc(t('detail.evidenceNoChain'));
   evBox.innerHTML='<h3>'+esc(t('detail.evidenceTitle'))+'</h3>'
    +'<p class="small">'+chainLine+'</p>'
+   +(PDF_ENGINE==='pdfkit'?'<p class="small">'+esc(t('more.pdfUnavailable'))+'</p>':'')
    +'<p class="mono">FP '+esc(evd.fingerprint8||'')+'…</p>'
    +'<div class="btn-row"><button class="btn btn-dark btn-sm" type="button" id="btn-evidence-pack">'+esc(t('detail.pack'))+'</button>'
    +'<button class="btn btn-dark-ghost btn-sm" type="button" id="btn-evidence-verify">'+esc(t('detail.evidenceVerify'))+'</button></div>'
@@ -2274,7 +2299,13 @@ function buildReview(){
   milestones:miles,answers:answers,skippedTerms:draft.skipped.slice(),
   site:draft.site?{lat:draft.site.lat,lng:draft.site.lng,address:$('site-address').value.trim()||draft.site.address||''}:undefined};
  var miss=missingTerms();
- $('review-record').innerHTML='<h3>'+esc(tradeLabel(draft.trade))+' — '+(lang==='bn'?'এক পাতার কাজের রেকর্ড':'One-page work record')+'</h3><table>'+
+ /* One-line confirm (Claude review 4, item 1e): the parsed price and
+    deadline, in plain words, directly above the table — the Create
+    button below is the confirmation. */
+ var confirmLine='<p class="review-confirm">'+esc(lang==='bn'
+   ? 'দাম '+takaBn(draft.payload.price)+' · শেষ তারিখ '+fmtDeadlineShort(draft.payload.deadline)+' — ঠিক আছে?'
+   : 'Price '+taka(draft.payload.price)+' · Deadline '+fmtDeadlineShort(draft.payload.deadline)+' — correct?')+'</p>';
+ $('review-record').innerHTML=confirmLine+'<h3>'+esc(tradeLabel(draft.trade))+' — '+(lang==='bn'?'এক পাতার কাজের রেকর্ড':'One-page work record')+'</h3><table>'+
   '<tr><th>'+(lang==='bn'?'ওয়ার্কার':'Worker')+'</th><td>'+esc(draft.payload.workerName||'')+' · '+esc(draft.payload.workerPhone)+'</td></tr>'+
   '<tr><th>'+(lang==='bn'?'দাম':'Price')+'</th><td>'+taka(draft.payload.price)+'</td></tr>'+
   '<tr><th>'+(lang==='bn'?'শেষ তারিখ':'Deadline')+'</th><td>'+esc(draft.payload.deadline||'—')+'</td></tr>'+
@@ -3074,13 +3105,20 @@ function renderMoreResolvePack(){
  var fp=ev&&ev.fingerprint;
  var verifyUrl=fp?(location.origin+'/verify?fp='+fp):'';
  var dis=open?'':' disabled';
+ /* PDF engine (Claude review 4, item 2): when the server reports
+    'pdfkit', Bangla PDFs render with broken conjuncts on this host —
+    say so plainly and lead with the JSON export (the PDF button stays,
+    but second). On 'chromium'/'unknown' the order is unchanged. */
+ var pdfKit=PDF_ENGINE==='pdfkit';
+ var pdfBtn='<button class="btn btn-dark btn-sm" type="button" id="btn-more-rp-pdf"'+dis+'>Download PDF</button>';
+ var jsonBtn='<button class="btn btn-dark-ghost btn-sm" type="button" id="btn-more-rp-json"'+dis+'>Download JSON</button>';
  row.innerHTML='<b>ResolvePack</b><p class="small">'
   +(open?'The full record for this job — every version, payment and event.':'Not available yet — the record opens once both sides confirm.')
   +'</p>'
   +(st==='DISPUTED'?'<p class="small">'+esc(t('more.noResolution'))+'</p>':'')
+  +(pdfKit?'<p class="small">'+esc(t('more.pdfUnavailable'))+'</p>':'')
   +'<div class="btn-row">'
-  +'<button class="btn btn-dark btn-sm" type="button" id="btn-more-rp-pdf"'+dis+'>Download PDF</button>'
-  +'<button class="btn btn-dark-ghost btn-sm" type="button" id="btn-more-rp-json"'+dis+'>Download JSON</button>'
+  +(pdfKit?jsonBtn+pdfBtn:pdfBtn+jsonBtn)
   +'<button class="btn btn-dark-ghost btn-sm" type="button" id="btn-more-rp-copy"'+dis+'>Copy verify link</button></div>';
  if(!open)return;
  var tok=resolvePackToken();

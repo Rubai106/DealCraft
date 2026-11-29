@@ -11,6 +11,7 @@ const QRCode = require('qrcode');
 const puppeteer = require('puppeteer');
 const { db, now, fingerprint, newId, questionsFor, computeMissingTerms, validateSkippedTerms, getAdapter, UPLOADS_DIR, err, baseUrl, escapeHtml, addEvent, getJob, getCurrentVersion, milestonesOf, milestoneStatus, jobDetail, createWorkerToken, workerTokenForJob, authedUser, otpError, normalizeBdPhone, billingSatisfied, requireAuth, requireJobAccess, actorOf, clearLocation, jobSite, locationView, validLatLng, upsertUser, sendAgreementSummarySms, checkDeadlines, isRealImage, imageMime, MAX_PHOTOS_PER_JOB, upload, resolvePackData, TRADE_BN, validateScope, validatePrice, validateDeadline, validateMilestones, vmsg, passportData } = require('../src/shared');
 const { parsePrompt } = require('../src/prompt-parse');
+const { getPdfEngine, setPdfEngine } = require('../src/pdf-engine');
 const router = express.Router();
 
 // Worker profile facts — same shape as worker.js (see its comment):
@@ -211,7 +212,7 @@ router.post('/api/jobs/:id/hirer-confirm', requireAuth, async (req, res) => {
   addEvent(job.id, 'CONFIRMED_BY_HIRER', 'hirer:' + req.user.phone, {});
   const status = workerConfirmed ? 'ACTIVE' : 'PENDING';
   db.prepare('UPDATE Job SET status = ? WHERE id = ?').run(status, job.id);
-  if (status === 'ACTIVE') await sendAgreementSummarySms(getJob(job.id));
+  if (status === 'ACTIVE') await sendAgreementSummarySms(getJob(job.id), baseUrl(req));
   res.json({ job: getJob(job.id) });
 });
 
@@ -630,12 +631,15 @@ router.get('/api/jobs/:id/resolvepack', requireJobAccess, async (req, res) => {
     chromiumPdf = await printPackWithChromium(resolvePackHtml(d, job, current, verifyUrl, qrPng, generatedAt));
   } catch (_e) { console.error('[resolvepack] Chromium print threw: ' + (_e && _e.message)); }
   if (chromiumPdf) {
+    setPdfEngine('chromium');
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'attachment; filename="resolvepack-' + job.id + '.pdf"');
     res.setHeader('Content-Length', chromiumPdf.length);
+    res.setHeader('X-DealCraft-PDF-Engine', 'chromium');
     return res.send(chromiumPdf);
   }
   console.error('[resolvepack] Chromium unavailable for job ' + job.id + ' — PDFKit fallback (Bangla conjuncts will be broken)');
+  setPdfEngine('pdfkit');
   // compress: false — the text stays searchable in the file, so a judge (or
   // a test) can verify the labelled FairScope lines are really in the PDF
   // instead of trusting a debug dump. File size is a non-issue here.
@@ -647,6 +651,7 @@ router.get('/api/jobs/:id/resolvepack', requireJobAccess, async (req, res) => {
   // transfer changes (chunked, so no Content-Length is sent).
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', 'attachment; filename="resolvepack-' + job.id + '.pdf"');
+  res.setHeader('X-DealCraft-PDF-Engine', 'pdfkit');
   doc.pipe(res);
   doc.on('error', (e) => {
     if (!res.headersSent) res.status(500).json({ error: 'could not generate PDF: ' + e.message });

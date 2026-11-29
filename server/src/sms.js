@@ -57,4 +57,26 @@ function shortCodeFor(fingerprint) {
   return (fingerprint || '').slice(0, 8).toLowerCase();
 }
 
-module.exports = { smsSegments, isGsm7, shortCodeFor };
+// Bangla formatting for the summary SMS (Claude review 4, item 5):
+// money with thousand separators in Bengali digits (৳১৮,০০০), dates as
+// "৫ ডিসেম্বর" — the product's own rules (money has thousand separators,
+// dates are human-readable) apply inside Bangla messages too. The 36-char
+// record UUID is gone: the message ends with the short verify link.
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+function toBnDigits(s) {
+  return String(s).replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)]);
+}
+function formatBnMoney(n) {
+  const grouped = String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return toBnDigits(grouped);
+}
+const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+function formatBnDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return iso || '—';
+  const day = Number(m[3]); const month = Number(m[2]);
+  if (!month || month > 12 || day < 1 || day > 31) return iso;
+  return toBnDigits(day) + ' ' + BN_MONTHS[month - 1];
+}
+
+module.exports = { smsSegments, isGsm7, shortCodeFor, toBnDigits, formatBnMoney, formatBnDate };

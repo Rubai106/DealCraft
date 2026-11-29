@@ -142,6 +142,16 @@ try {
   check(mode.body?.mode === 'sandbox', 'AppLink mode is sandbox');
   const cfg = await req('/api/config');
   check(cfg.body?.biddingEnabled === true, 'config reports biddingEnabled=true when FEATURE_BIDDING=true');
+  // Claude review (4th review), item 2 — PDF engine signal: /api/config
+  // reports pdfEngine; the first read kicks the probe off, so poll
+  // until it resolves (chromium here, pdfkit on a host without it).
+  let pdfEngine = cfg.body?.pdfEngine;
+  for (let i = 0; i < 40 && pdfEngine === 'unknown'; i++) {
+    await sleep(500);
+    const cfg2 = await req('/api/config');
+    pdfEngine = cfg2.body?.pdfEngine;
+  }
+  check(pdfEngine === (chromiumAvailable ? 'chromium' : 'pdfkit'), 'config reports the ResolvePack PDF engine (' + (chromiumAvailable ? 'chromium' : 'pdfkit') + ' here)', 'pdfEngine=' + pdfEngine);
   const fsScope = await req('/api/fairscope');
   check(fsScope.body?.questions?.ELECTRICIAN?.length === 8, 'FairScope: 8 electrician questions');
   check(fsScope.body?.questions?.PAINTER?.length === 7, 'FairScope: 7 painter questions');
@@ -377,6 +387,15 @@ try {
   check(detail1.status === 200, 'job detail readable via worker token');
   const v1 = detail1.body.versions.find((v) => v.version_no === 1);
   const SEED_DEADLINE = v1?.deadline; // seed deadline is relative (+7 days from seeding, item 12)
+  // Bangla rendering of the seed deadline, as the summary SMS now
+  // writes it ("৫ ডিসেম্বর") — computed from the same ISO date.
+  const SEED_DEADLINE_BN = (() => {
+    const bnD = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    const bnM = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(SEED_DEADLINE || '');
+    if (!m) return SEED_DEADLINE;
+    return String(Number(m[3])).replace(/[0-9]/g, (d) => bnD[Number(d)]) + ' ' + bnM[Number(m[2]) - 1];
+  })();
   check(v1?.price === 18000, 'V1 price is BDT 18,000');
   check(v1?.fingerprint === fingerprint({ job_id: job.id, version_no: 1, scope: 'Apartment electrical rewiring — 2 bedrooms', price: 18000, deadline: SEED_DEADLINE, answers: SEED_ANSWERS, skippedTerms: [], milestones: SEED_MILESTONES }), 'V1 SHA-256 fingerprint recomputes (full agreement payload)');
   // The fingerprint covers the FairScope answers: changing one answer changes it.
@@ -423,7 +442,8 @@ try {
   const smsPayload = JSON.parse(smsEvents[0].payload_json || '{}');
   check(smsPayload.fingerprint8 === v1.fingerprint.slice(0, 8), 'summary SMS carries the first 8 characters of the V1 fingerprint');
   check(Array.isArray(smsPayload.to) && smsPayload.to.includes(HIRER) && smsPayload.to.includes(WORKER), 'summary SMS sent to both hirer and worker');
-  check(typeof smsPayload.text === 'string' && smsPayload.text.includes('৳18000') && smsPayload.text.includes(SEED_DEADLINE) && smsPayload.text.includes('3টি মাইলস্টোন') && smsPayload.text.endsWith(job.id), 'summary SMS text has price/deadline/milestone count and ends with the record reference');
+  check(typeof smsPayload.text === 'string' && smsPayload.text.includes('৳১৮,০০০') && smsPayload.text.includes(SEED_DEADLINE_BN) && smsPayload.text.includes('৩টি মাইলস্টোন') && smsPayload.text.endsWith('/verify?fp=' + v1.fingerprint.slice(0, 8)), 'summary SMS text has Bangla price/date/milestone count and ends with the short verify link');
+  check(!smsPayload.text.includes(job.id), 'summary SMS no longer carries the 36-character record UUID (dropped with user approval 2026-11-29)');
   const applogSms = await req('/api/applink/log', { headers: auth(token) });
   const summaryEntry = (applogSms.body?.entries || []).find((e) => e.api === 'sms.send' && typeof e.request?.message === 'string' && e.request.message.includes('সক্রিয়'));
   check(!!summaryEntry, 'summary SMS appears in the AppLink log (sandbox)');
@@ -741,6 +761,7 @@ try {
   const pdfRes = await fetch(BASE + `/api/jobs/${job.id}/resolvepack`, { headers: auth(token) });
   const pdfBuf = Buffer.from(await pdfRes.arrayBuffer());
   check(pdfRes.status === 200 && (pdfRes.headers.get('content-type') || '').includes('pdf'), 'ResolvePack PDF downloads');
+  check(pdfRes.headers.get('x-dealcraft-pdf-engine') === (chromiumAvailable ? 'chromium' : 'pdfkit'), 'ResolvePack PDF carries the X-DealCraft-PDF-Engine header', 'engine=' + pdfRes.headers.get('x-dealcraft-pdf-engine'));
   check(pdfBuf.subarray(0, 4).toString('latin1') === '%PDF' && pdfBuf.length > 1000, 'ResolvePack PDF is a real non-empty PDF');
   // Chromium PDFs are Flate-compressed: extract text with pdftotext,
   // not the old pdfPlainText hex-decoder (which returns '' on them).
@@ -1982,7 +2003,13 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     const p1UpdateJv = p1ServerFiles.filter((f) => /UPDATE\s+JobVersion/i.test(fs.readFileSync(f, 'utf8')));
     check(p1UpdateJv.length === 0, 'part 1: no server file UPDATEs JobVersion (only INSERTs at create / ChangeLock accept)');
     const p1DemoJs = fs.readFileSync(path.resolve(ROOT_P1, 'server', 'routes', 'demo.js'), 'utf8');
-    check(p1DemoJs.includes('DELETE FROM JobVersion WHERE job_id = ?'), 'part 1: demo reset legitimately DELETEs JobVersion rows (per-visitor wipe) — a DELETE trigger would break /api/demo/reset');
+    // Claude review (4th review), item 3: the per-visitor wipe moved
+    // into the shared deleteDemoJob() helper (server/src/shared.js) so
+    // the 24-hour demo purge deletes exactly what a demo reset deletes.
+    // The behaviour is unchanged — the DELETE still lives in the wipe
+    // path, and demo.js calls the helper.
+    const p1SharedJs = fs.readFileSync(path.resolve(ROOT_P1, 'server', 'src', 'shared.js'), 'utf8');
+    check(p1SharedJs.includes('DELETE FROM JobVersion WHERE job_id = ?') && p1DemoJs.includes('deleteDemoJob(id)'), 'part 1: demo reset legitimately DELETEs JobVersion rows (per-visitor wipe, via shared deleteDemoJob) — a DELETE trigger would break /api/demo/reset');
     const p1DbJs = fs.readFileSync(path.resolve(ROOT_P1, 'server', 'src', 'db.js'), 'utf8');
     const p1TriggerStmts = [...p1DbJs.matchAll(/CREATE TRIGGER[\s\S]*?END;/gi)].map((m) => m[0]);
     check(p1TriggerStmts.length === 2 && p1TriggerStmts.every((s) => !/JobVersion/i.test(s)), 'part 1: db.js defines exactly two triggers, neither on JobVersion');
@@ -2038,25 +2065,26 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // 612 after the dotenv fix); this check runs
     // mid-suite (live count here was 526 before it), so it pins only
     // that the README states the final total, not the live count.
-    const EXPECTED_COUNT = 1014; // final measured total, REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
+    const EXPECTED_COUNT = 1040; // final measured total, CLAUDE REVIEW 2026-11-29 (+26: 11 parser+confirm, 1 SMS no-UUID, 2 PDF engine, 4 seed cap, 5 demo purge, 3 hero/worker type; 1014 REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
     const p1Readme = fs.readFileSync(path.resolve(ROOT_P1, 'README.md'), 'utf8');
     check(p1Readme.includes(EXPECTED_COUNT + ' assertions'), 'part 1: README shows the true assertion count (live count at this point: ' + passed + ', final suite total: ' + EXPECTED_COUNT + ')');
   }
 
   // =====================================================================
   // Part 3 (ceiling pass, items 14-16) — Business/Fit support.
-  // Item 14 (SMS cost): the live text switch is STOPPED, not built — the
-  // summary SMS still carries the 36-char record UUID because the passing
-  // assertion at line ~313 pins `text.endsWith(job.id)`; switching to the
-  // short text (trade, price, deadline, short verify link — 3 segments
-  // down to 2) needs that assertion updated first (coordinator's call).
-  // What DID ship, without touching the text: the segment counter
-  // (server/src/sms.js — GSM 7-bit vs UCS-2, the rules carriers bill
-  // by), the short code (first 8 fingerprint chars — /api/verify
-  // already resolves it), and a per-record SmsLog the metrics view
-  // reads. OTP round-trips: ZERO removed — every OTP purpose guards a
-  // distinct state change (see the audit comment in shared.js); a
-  // verified session proves identity at login, not intent at confirm.
+  // Item 14 (SMS cost): the live text format switch SHIPPED 2026-11-29
+  // (Claude review 4, user-approved): Bengali digits, thousand
+  // separators (৳১৮,০০০), a human-readable Bangla date (৫ ডিসেম্বর),
+  // no 36-char UUID — the message ends with the short verify link.
+  // The SHORTER staged 2-segment text itself is still NOT wired (that
+  // switch stays gated). What shipped earlier, without touching the
+  // text: the segment counter (server/src/sms.js — GSM 7-bit vs UCS-2,
+  // the rules carriers bill by), the short code (first 8 fingerprint
+  // chars — /api/verify already resolves it), and a per-record SmsLog
+  // the metrics view reads. OTP round-trips: ZERO removed — every OTP
+  // purpose guards a distinct state change (see the audit comment in
+  // shared.js); a verified session proves identity at login, not intent
+  // at confirm.
   // Item 15: internal metrics behind the existing demo gate.
   // Item 16: price protection + evidence pack in the job detail payload
   // and the job view (chain status comes from Part 2's hash chain,
@@ -2075,16 +2103,17 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     check(segP3('আ'.repeat(70)) === 1 && segP3('আ'.repeat(71)) === 2
       && segP3('আ'.repeat(134)) === 2 && segP3('আ'.repeat(135)) === 3,
       'part 3: UCS-2 (Bangla) boundaries 70 / 67 per part');
-    // The live summary SMS, reconstructed from its parts: still the old
-    // UUID-carrying format (STOPPED switch — see block header), 3 segments.
+    // The live summary SMS, reconstructed from its parts: the new Bangla
+    // format (Bengali digits, Bangla date, short verify link, no UUID —
+    // user-approved 2026-11-29), still 3 segments.
     const p3Detail = await req(`/api/jobs/${job.id}`, { headers: auth(token) });
     check(p3Detail.status === 200, 'part 3: main job detail loads for the SMS checks');
     const p3SmsEv = (p3Detail.body?.events || []).find((e) => e.type === 'SUMMARY_SMS_SENT');
     const p3Payload = JSON.parse(p3SmsEv?.payload_json || '{}');
     const p3Fp8 = v1.fingerprint.slice(0, 8);
-    const p3Before = 'DealCraft: আপনার কাজের রেকর্ড সক্রিয় হয়েছে — ইলেকট্রিশিয়ান, ৳18000, শেষ তারিখ '
-      + SEED_DEADLINE + ', 3টি মাইলস্টোন। ফিঙ্গারপ্রিন্ট: ' + p3Fp8 + '। রেকর্ড: ' + job.id;
-    check(p3Payload.text === p3Before, 'part 3: summary SMS text is the known before-format (UUID still carried — switch STOPPED)');
+    const p3Before = 'DealCraft: আপনার কাজের রেকর্ড সক্রিয় হয়েছে — ইলেকট্রিশিয়ান, ৳১৮,০০০, শেষ তারিখ '
+      + SEED_DEADLINE_BN + ', ৩টি মাইলস্টোন। ফিঙ্গারপ্রিন্ট: ' + p3Fp8 + '। যাচাই: ' + BASE + '/verify?fp=' + p3Fp8;
+    check(p3Payload.text === p3Before, 'part 3: summary SMS text is the new Bangla format (Bengali digits, Bangla date, short verify link, no UUID)');
     check(segP3(p3Payload.text) === 3, 'part 3: current summary SMS is 3 Unicode segments (the before number)');
     check(p3Payload.segments === 3 && p3Payload.shortCode === p3Fp8 && p3Payload.fingerprint8 === p3Fp8,
       'part 3: SUMMARY_SMS_SENT payload logs segments=3 and the short code');
@@ -2382,6 +2411,15 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     check(noTokD.status === 403, 'agent D: production + token configured: seed without token is 403');
     const withTokD = await reqD(BASE_D2, '/api/demo/seed', djD({}, { 'x-demo-token': 'test-demo-token', 'x-demo-visitor': VA }));
     check(withTokD.status === 200, 'agent D: production + token configured: seed with token is 200');
+    // Seed-cap exemption (Claude review 4, item 3): token-carrying seeds
+    // are team-only and exempt — 11 rapid seeds with the token all
+    // succeed, so the regression suite's seeding keeps working.
+    let capExemptOk = true;
+    for (let i = 0; i < 11; i++) {
+      const r = await reqD(BASE_D2, '/api/demo/seed', djD({}, { 'x-demo-token': 'test-demo-token', 'x-demo-visitor': String(i).padStart(2, '0') + 'c'.repeat(30) }));
+      if (r.status !== 200) capExemptOk = false;
+    }
+    check(capExemptOk, 'agent D: 11 rapid seeds WITH the demo token all succeed (team-only path exempt from the seed cap)', '');
     await reqD(BASE_D2, '/api/demo/reset', djD({}, { 'x-demo-token': 'test-demo-token', 'x-demo-visitor': VA }));
     // Rate limiter keys on X-Forwarded-For when TRUST_PROXY=true: exhaust
     // one forwarded IP, then a different forwarded IP must still be allowed.
@@ -2412,6 +2450,33 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     check(offScriptD.status === 404, 'agent D: demo script is 404 when DEMO_MODE is off');
   } finally {
     serverD3.kill('SIGTERM');
+    await sleep(300);
+  }
+
+  // Seed cap (Claude review 4, item 3): a fresh production server with
+  // no token — 10 rapid token-less seeds from one IP succeed, the 11th
+  // is 429. (40 rapid seeds used to create 40 demo jobs.)
+  // The port is derived from this suite process's PID, not fixed: a D4
+  // server orphaned by an earlier local run keeps listening on a fixed
+  // port with its cap already full, which made this test flake 9/10
+  // across consecutive local runs (the cap itself is correct — isolated
+  // runs pass 10/10 then 429 every time). A per-run port keeps the test
+  // hermetic; CI (fresh container per run) is unaffected.
+  const PORT_D4 = 35000 + (process.pid % 500);
+  const BASE_D4 = `http://127.0.0.1:${PORT_D4}`;
+  let serverD4 = spawnD(PORT_D4, { NODE_ENV: 'production', DEMO_MODE: 'true', PUBLIC_BASE_URL: 'https://dealcraft.example.test', TRUST_PROXY: 'true' });
+  try {
+    check(await waitUpD(BASE_D4), 'agent D: seed-cap production server boots');
+    let capOk = 0;
+    for (let i = 0; i < 10; i++) {
+      const r = await reqD(BASE_D4, '/api/demo/seed', djD({}, { 'x-demo-visitor': String(i).padStart(2, '0') + 'b'.repeat(30) }));
+      if (r.status === 200) capOk++;
+    }
+    check(capOk === 10, 'agent D: 10 rapid token-less seeds from one IP all succeed', 'succeeded ' + capOk);
+    const cap11 = await reqD(BASE_D4, '/api/demo/seed', djD({}, { 'x-demo-visitor': '10' + 'b'.repeat(30) }));
+    check(cap11.status === 429, 'agent D: the 11th rapid token-less seed from the same IP is 429 (seed cap)', 'status ' + cap11.status);
+  } finally {
+    serverD4.kill('SIGTERM');
     await sleep(300);
   }
 }
@@ -2635,6 +2700,36 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     check(tvP11e.trade === 'PAINTER' && tvP11e.deadline === tvAddDays(tvToday, 7), 'parser: "paint the flat next week 18000" -> PAINTER / deadline today+7 (bare "next week")', JSON.stringify(tvP11e));
     const tvP11f = tvParse('ঘর রং করতে হবে');
     check(tvP11f.description === 'ঘর রং করতে হবে', 'parser: "ঘর রং করতে হবে" keeps "রং" in the description (it is the action, not a redundant tag)', JSON.stringify(tvP11f));
+    // Claude review (4th review, 2026-11-29): the next parser layer.
+    // (a) price vs advance — the number next to the currency that is
+    // NOT an advance amount.
+    const tvP12a = tvParse('electrician 18000 taka 5000 advance by Friday');
+    check(tvP12a.price === 18000 && tvP12a.deadline === tvFriday && tvP12a.scope === 'electrician' && JSON.stringify(tvP12a.missing) === '[]', 'parser: "electrician 18000 taka 5000 advance by Friday" -> price 18000 (not the 5000 advance), scope "electrician"', JSON.stringify(tvP12a));
+    // (b) multipliers.
+    const tvP12b1 = tvParse('12 হাজার টাকা');
+    const tvP12b2 = tvParse('electrician 18k by Friday');
+    const tvP12b3 = tvParse('electrician 1.5 লাখ টাকা');
+    check(tvP12b1.price === 12000 && tvP12b2.price === 18000 && tvP12b2.deadline === tvFriday && tvP12b3.price === 150000, 'parser: multipliers "12 হাজার টাকা" -> 12000, "18k" -> 18000, "1.5 লাখ" -> 150000', JSON.stringify({ b1: tvP12b1, b2: tvP12b2, b3: tvP12b3 }));
+    // (c) numeric + ordinal dates; an impossible date parses to nothing.
+    const tvDec12 = (() => { const y = Number(tvToday.slice(0, 4)); return tvToday <= y + '-12-12' ? y + '-12-12' : (y + 1) + '-12-12'; })();
+    const tvDec5 = (() => { const y = Number(tvToday.slice(0, 4)); return tvToday <= y + '-12-05' ? y + '-12-05' : (y + 1) + '-12-05'; })();
+    const tvP12c1 = tvParse('painter 12000 by 12/12');
+    const tvP12c2 = tvParse('painter 12000 by 5th december');
+    check(tvP12c1.deadline === tvDec12 && tvP12c1.scope === 'painter' && tvP12c2.deadline === tvDec5, 'parser: "by 12/12" -> Dec 12, "by 5th december" -> Dec 5 (ordinal suffix)', JSON.stringify({ c1: tvP12c1, c2: tvP12c2 }));
+    const tvP12d = tvParse('painter 12000 by 31 Nov');
+    check(tvP12d.deadline === null && tvP12d.scope === 'painter by 31 Nov' && JSON.stringify(tvP12d.missing) === '["deadline"]', 'parser: "by 31 Nov" (November has 30 days) -> no deadline, connector kept, missing [deadline] asks', JSON.stringify(tvP12d));
+    // (d) "last Friday" is the most recent PAST Friday; "by tomorrow" /
+    // "by next week" strip the connector because the date parsed.
+    const tvTodayNum = new Date(tvToday + 'T00:00:00Z').getUTCDay();
+    const tvLastFriday = tvAddDays(tvToday, -(((tvTodayNum - 5 + 7) % 7) || 7));
+    const tvP12e = tvParse('painter 12000 by last friday');
+    check(tvP12e.deadline === tvLastFriday && tvP12e.scope === 'painter', 'parser: "by last friday" -> the most recent past Friday, scope clean (no dangling "by last")', JSON.stringify(tvP12e));
+    const tvP12f1 = tvParse('painter 12000 by tomorrow');
+    const tvP12f2 = tvParse('painter 12000 by next week');
+    check(tvP12f1.deadline === tvAddDays(tvToday, 1) && tvP12f1.scope === 'painter' && tvP12f2.deadline === tvAddDays(tvToday, 7) && tvP12f2.scope === 'painter', 'parser: "by tomorrow" / "by next week" -> date parsed and the "by" stripped from the scope', JSON.stringify({ f1: tvP12f1, f2: tvP12f2 }));
+    // (a) again, advance first: "advance 5000, electrician 18000".
+    const tvP12g = tvParse('advance 5000, electrician 18000 by Friday');
+    check(tvP12g.price === 18000 && tvP12g.deadline === tvFriday, 'parser: "advance 5000, electrician 18000 by Friday" -> price 18000 (advance-first order)', JSON.stringify(tvP12g));
     // Client module: the same input must give the identical result.
     const tvClientSrc = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'prompt-parse.js'), 'utf8');
     const tvSandbox = { window: {} };
@@ -2643,6 +2738,15 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     const tvClientParse = tvSandbox.window.DealCraftPrompt.parsePrompt;
     const tvP8 = tvClientParse('2 bedroom flat rewiring, 18000, by Friday');
     check(JSON.stringify(tvP8) === JSON.stringify(tvP1), 'parser: client module returns the identical result to the server module for the same input', JSON.stringify(tvP8));
+    check(JSON.stringify(tvClientParse('electrician 18000 taka 5000 advance by Friday')) === JSON.stringify(tvP12a) && JSON.stringify(tvClientParse('painter 12000 by last friday')) === JSON.stringify(tvP12e), 'parser: client module matches the server module on the new advance / last-Friday inputs too', JSON.stringify({ a: tvClientParse('electrician 18000 taka 5000 advance by Friday'), e: tvClientParse('painter 12000 by last friday') }));
+    // Claude review (4th review), item 1e: the one-line confirm before
+    // creating the record — price + deadline in plain words in the
+    // review panel, with the Create button as the confirmation.
+    const tvAppJs = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'app.js'), 'utf8');
+    check(tvAppJs.includes('review-confirm') && tvAppJs.includes('— correct?') && tvAppJs.includes('fmtDeadlineShort(draft.payload.deadline)'), 'parser: review panel shows the one-line confirm "Price ৳18,000 · Deadline Fri 4 Dec — correct?" before creating the record', '');
+    check(tvAppJs.includes('function fmtDeadlineShort') && tvAppJs.includes("DL_WD[d.getUTCDay()]"), 'parser: the confirm line formats the deadline as "Fri 4 Dec" from the ISO date', '');
+    const tvStyleCss = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'style.css'), 'utf8');
+    check(tvStyleCss.includes('.review-confirm'), 'parser: the confirm line has its own style (.review-confirm)', '');
     // Server-side prompt creation.
     const tvElecQs = fsScope.body.questions.ELECTRICIAN;
     const tvP9 = await req('/api/jobs', aj(token, { prompt: '2 bedroom flat rewiring, 18000, by Friday', workerPhone: '01900000050', workerName: 'Prompt Worker', skippedTerms: [...tvElecQs] }));
@@ -2924,6 +3028,51 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       check(tvOldPhotoUrl ? !fs.existsSync(path.join(tvUploads, path.basename(tvOldPhotoUrl))) : false, 'worker accounts: a job closed >90 days ago has its photo files deleted', tvOldPhotoUrl);
       check(tvRAfter === 1, "worker accounts: a recently-closed job's photos survive retention", 'remaining ' + tvRAfter);
       check(tvAAfter >= 2, "worker accounts: an ACTIVE job's photos survive retention", 'remaining ' + tvAAfter);
+    }
+
+    // Claude review (4th review), item 3 — demo-seed purge: a demo job
+    // older than 24 hours is deleted by the daily retention run; a real
+    // job the same age is not touched. The purge seed uses its own
+    // visitor id so it never clears the main demo job (legacy namespace).
+    {
+      const tvPurgeSeed = await req('/api/demo/seed', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-demo-token': 'test-demo-token', 'x-demo-visitor': 'dddddddddddddddddddddddddddddddd' }, body: '{}' });
+      check(tvPurgeSeed.status === 200 && tvPurgeSeed.body?.job?.id, 'demo purge: a demo job seeds for the purge check', 'status ' + tvPurgeSeed.status);
+      const tvPurgeJobId = tvPurgeSeed.body.job.id;
+      {
+        const { DatabaseSync } = await import('node:sqlite');
+        const tvDbPurge = new DatabaseSync(tvDbPath);
+        tvDbPurge.prepare('UPDATE Job SET created_at = ? WHERE id = ?').run(new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(), tvPurgeJobId);
+        tvDbPurge.close();
+      }
+      const tvPortPurge = 4169;
+      const tvBasePurge = `http://127.0.0.1:${tvPortPurge}`;
+      let tvPurgeOut = '';
+      const tvServerPurge = spawn(process.execPath, ['server/server.js'], {
+        cwd: path.resolve(import.meta.dirname, '..', '..'),
+        env: { ...process.env, PORT: String(tvPortPurge), APPLINK_MODE: 'sandbox', DEALCRAFT_DEMO_TOKEN: 'test-demo-token', DEMO_MODE: 'true', FEATURE_BIDDING: 'true' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      tvServerPurge.stdout.on('data', (d) => { tvPurgeOut += d; });
+      try {
+        let tvUpPurge = false;
+        for (let i = 0; i < 40; i++) { try { const r = await fetch(tvBasePurge + '/api/health'); if (r.status === 200) { tvUpPurge = true; break; } } catch { /* not up yet */ } await sleep(250); }
+        check(tvUpPurge, 'demo purge: purge scratch server boots');
+        await sleep(1500); // setImmediate retention runs at boot
+        const tvPurgeLines = tvPurgeOut.split('\n').filter((l) => l.includes('[retention] deleted'));
+        check(tvPurgeLines.length === 1 && tvPurgeLines[0]?.includes('purged 1 demo job(s)'), 'demo purge: startup retention purges the 25-hour-old demo job (one log line)', tvPurgeOut.slice(-600));
+      } finally {
+        tvServerPurge.kill('SIGTERM');
+        await sleep(300);
+      }
+      {
+        const { DatabaseSync } = await import('node:sqlite');
+        const tvDbPurge2 = new DatabaseSync(tvDbPath);
+        const tvPurgeGone = tvDbPurge2.prepare('SELECT COUNT(*) AS n FROM Job WHERE id = ?').get(tvPurgeJobId).n;
+        const tvRealStill = tvDbPurge2.prepare('SELECT COUNT(*) AS n FROM Job WHERE id = ?').get(acceptedJobId).n;
+        tvDbPurge2.close();
+        check(tvPurgeGone === 0, 'demo purge: the old demo job row is gone', 'remaining ' + tvPurgeGone);
+        check(tvRealStill === 1, 'demo purge: a real job is never purged', 'remaining ' + tvRealStill);
+      }
     }
 
     console.log('== trim verification: fix-ups (trip + demo cycles) ==');
@@ -4391,6 +4540,15 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // Phase 2: the PayProof non-verification disclaimer and the
     // Banglalink note beside the phone field.
     check(rfAppJs.includes('This records what both sides say happened') && rfIndexHtml.includes('Use a Banglalink number'), 'Phase 2: PayProof disclaimer + Banglalink note are present', '');
+    // Claude review (4th review), item 4 — hero subject line: the hero
+    // says what the product is, under the headline, in both languages.
+    check(rfIndexHtml.includes('class="hero-subject"') && rfIndexHtml.includes('data-i18n="hero.subject"') && rfAppJs.includes("'hero.subject'") && rfAppJs.includes('A phone-call agreement, confirmed by both sides.'), 'Claude review: hero subject line is under the headline with a hero.subject i18n key', '');
+    // Claude review, item 4 — the SEE THE DEMO link is a 44px+ tap
+    // target (52px in the stylesheet; the reviewer measured ~16px).
+    check(/\.hero-demo-link\{[^}]*min-height:52px/.test(rfStyleCss), 'Claude review: .hero-demo-link has a 52px min-height (44px tap target)', '');
+    // Claude review, item 4 — worker page type floor: no Bangla text
+    // below 16px; job/milestone meta lines are 14px sentence-case.
+    check(rfWorkerHtml.includes('body.worker-page .job-row .m{font-size:14px;letter-spacing:0;text-transform:none') && rfWorkerHtml.includes('body.worker-page .notice{font-size:16px}') && rfWorkerHtml.includes('body.worker-page .small{font-size:16px}') && rfWorkerHtml.includes('body.worker-page .record table{font-size:16px}') && !rfWorkerHtml.includes('font-size:15px'), 'Claude review: worker page type floor is 16px with 14px sentence-case job meta', '');
     // Phase 2: list rows carry per-side confirmation flags so the row
     // pill can say what it is waiting on (API half; the pill text is
     // rendered from these flags in jobRowHtml).

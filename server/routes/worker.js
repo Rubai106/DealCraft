@@ -2,7 +2,7 @@
 // (route split; no behaviour change). Paths, middleware and responses
 // are identical to the monolith.
 const express = require('express');
-const { db, now, getAdapter, err, addEvent, getJob, getCurrentVersion, jobDetail, findWorkerToken, otpError, billingSatisfied, getLocationShare, clearLocation, locationView, validLatLng, sendAgreementSummarySms, requireAuth, upsertUser, randomToken, newId, expiryDate, expireBids, addBiddingEvent, passportData, TEST_MODE } = require('../src/shared');
+const { db, now, getAdapter, err, addEvent, getJob, getCurrentVersion, jobDetail, findWorkerToken, otpError, billingSatisfied, getLocationShare, clearLocation, locationView, validLatLng, sendAgreementSummarySms, requireAuth, upsertUser, randomToken, newId, expiryDate, expireBids, addBiddingEvent, passportData, baseUrl, TEST_MODE } = require('../src/shared');
 const router = express.Router();
 
 // Worker profile facts — one shared shape, verified data only. No phone
@@ -130,7 +130,7 @@ router.post('/api/worker/:token/confirm', async (req, res) => {
   addEvent(job.id, 'CONFIRMED_BY_WORKER', 'worker:' + job.worker_phone, {});
   const status = hirerConfirmed ? 'ACTIVE' : 'PENDING';
   db.prepare('UPDATE Job SET status = ? WHERE id = ?').run(status, job.id);
-  if (status === 'ACTIVE') await sendAgreementSummarySms(getJob(job.id));
+  if (status === 'ACTIVE') await sendAgreementSummarySms(getJob(job.id), baseUrl(req));
   // The SMS link lands the worker straight in their account: a
   // successful confirm creates/finds the worker's User (keyed by phone)
   // and issues a 7-day session, exactly as POST /api/auth/verify-otp

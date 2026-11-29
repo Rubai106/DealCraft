@@ -1,0 +1,26 @@
+// DealCraft — Render deploy (Claude review 4, item 2).
+// Native Node service. Puppeteer downloads Chrome into the project
+// cache dir at build time (.puppeteerrc.cjs); PUPPETEER_CACHE_DIR points
+// at the same dir so the runtime launch finds it — without this, the
+// ResolvePack PDF silently falls back to PDFKit, which renders Bangla
+// conjuncts incorrectly while still returning HTTP 200.
+//
+// PUBLIC_BASE_URL: REPLACE with the real service URL after the first
+// deploy (e.g. https://dealcraft.onrender.com). Do NOT set
+// DEALCRAFT_DEMO_TOKEN on the deployed site (the client never sends it —
+// jurors would get "demo off") and never set TEST_MODE.
+services:
+  - type: web
+    name: dealcraft
+    env: node
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MODE
+        value: 'true'
+      - key: PUPPETEER_CACHE_DIR
+        value: .cache/puppeteer
+      - key: PUBLIC_BASE_URL
+        value: https://dealcraft.onrender.com

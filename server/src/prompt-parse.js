@@ -102,10 +102,42 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
     if (!year && iso < todayIso) iso = isoFromParts(y + 1, m, d);
     return iso;
   };
-  let m = wordRe('(?:by\\s+)?(\\d{1,2})\\s*(' + monthAlt + ')(?:\\s*,?\\s*(\\d{4}))?').exec(low);
+  let m = wordRe('(?:by\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s*(' + monthAlt + ')(?:\\s*,?\\s*(\\d{4}))?').exec(low);
   if (m) push(m.index, m.index + m[0].length, dateFromParts(m[1], m[2], m[3] ? Number(m[3]) : null));
   m = wordRe('(?:by\\s+)?(' + monthAlt + ')\\s*(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*,?\\s*(\\d{4}))?').exec(low);
   if (m) push(m.index, m.index + m[0].length, dateFromParts(m[2], m[1], m[3] ? Number(m[3]) : null));
+  // Numeric dates: "12/12" or "12-12" (day/month, this year unless it
+  // already passed). An impossible date ("31/11", "31 Nov") parses to
+  // nothing — the text is left alone and the missing-deadline question
+  // asks, instead of a dangling connector being stripped.
+  m = wordRe('(?:by\\s+)?(\\d{1,2})\\s*[/\\-]\\s*(\\d{1,2})(?:\\s*[/\\-]\\s*(\\d{4}))?').exec(low);
+  if (m) {
+    const d = Number(m[1]); const mo = Number(m[2]);
+    const y = m[3] ? Number(m[3]) : Number(todayIso.slice(0, 4));
+    if (isRealDate(y, mo, d)) {
+      let iso = isoFromParts(y, mo, d);
+      if (!m[3] && iso < todayIso) iso = isoFromParts(y + 1, mo, d);
+      push(m.index, m.index + m[0].length, iso);
+    }
+  }
+
+  // "last Friday" / "গত শুক্রবার" — the most recent PAST weekday, never
+  // today and never next week (if today is Friday, "last Friday" is
+  // seven days ago). "by last friday" used to match the plain weekday
+  // branch and give next Friday while leaving "by last" in the scope.
+  // NOTE (STOPPED, 2026-11-29): the plain weekday branch still resolves
+  // "by Sunday" on a Sunday to TODAY, not next Sunday — the reviewer
+  // asked for +7, but the passing assertions pin the %7 rule
+  // (run-demo.mjs tvP1 "by Friday" -> tvFriday, tvP4 "by Sunday" ->
+  // tvSunday, tvP11a Bangla Friday -> tvFriday, all via tvNextWeekday
+  // (num - today + 7) % 7). Changing it would break tvP4 on Sundays
+  // and tvP1/tvP11a on Fridays. Left as-is; needs the coordinator.
+  const lastAlt = WEEKDAYS.flatMap((w) => w.names).map(escapeRe).join('|');
+  m = wordRe('(?:by\\s+)?(?:last\\s+|গত\\s*)(' + lastAlt + ')').exec(low);
+  if (m) {
+    const wd = WEEKDAYS.find((w) => w.names.some((n) => n.toLowerCase() === m[1].toLowerCase()));
+    if (wd) push(m.index, m.index + m[0].length, addDaysIso(todayIso, -(((todayNum - wd.num + 7) % 7) || 7)));
+  }
 
   // Weekdays: "Friday", "by Friday", "শুক্রবার" — the next occurrence
   // from today (today itself when the prompt names today's weekday).
@@ -119,14 +151,17 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
     if (wd) push(m.index, m.index + m[0].length, addDaysIso(todayIso, (wd.num - todayNum + 7) % 7));
   }
 
-  // Relative words and phrases.
+  // Relative words and phrases. A leading "by" is part of the span
+  // ONLY when a date actually parsed ("by tomorrow" -> the span is
+  // "by tomorrow"); an unparsed date keeps its connector in the scope
+  // and the missing-deadline question asks instead.
   const rel = [
-    { re: wordRe('next\\s+week|আগামী\\s*সপ্তাহ'), days: 7 },
-    { re: wordRe('(?:within\\s+)?(?:a|one)\\s+week|এক\\s*সপ্তাহের?\\s*মধ্যে'), days: 7 },
-    { re: wordRe('(?:in|within)\\s+(\\d+)\\s+days?|(\\d+)\\s*দিনের?\\s*মধ্যে|(\\d+)\\s*দিনে'), days: null },
-    { re: wordRe('day\\s+after\\s+tomorrow|পরশু'), days: 2 },
-    { re: wordRe('tomorrow|আগামীকাল|কাল'), days: 1 },
-    { re: wordRe('today|আজ'), days: 0 },
+    { re: wordRe('(?:by\\s+)?next\\s+week|আগামী\\s*সপ্তাহ'), days: 7 },
+    { re: wordRe('(?:by\\s+)?(?:within\\s+)?(?:a|one)\\s+week|এক\\s*সপ্তাহের?\\s*মধ্যে'), days: 7 },
+    { re: wordRe('(?:by\\s+)?(?:in|within)\\s+(\\d+)\\s+days?|(\\d+)\\s*দিনের?\\s*মধ্যে|(\\d+)\\s*দিনে'), days: null },
+    { re: wordRe('(?:by\\s+)?day\\s+after\\s+tomorrow|পরশু'), days: 2 },
+    { re: wordRe('(?:by\\s+)?tomorrow|আগামীকাল|কাল'), days: 1 },
+    { re: wordRe('(?:by\\s+)?today|আজ'), days: 0 },
   ];
   for (const r of rel) {
     const hit = r.re.exec(low);
@@ -180,26 +215,69 @@ function tradeOccurrences(low, word) {
 }
 
 // --- Price -----------------------------------------------------------------
-function priceMatch(low, masked) {
-  // Currency-marked first ("৳18,000", "18000 taka", "১৮০০০ টাকা").
-  const cur = '(?:৳|টাকা|taka|bdt|tk)';
-  let m = wordRe(cur + '\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)').exec(masked);
-  if (m) {
-    return { value: toNumber(m[1]), start: m.index, end: m.index + m[0].length };
+const CURRENCY = '(?:৳|টাকা|taka|bdt|tk)';
+const MULTIPLIERS = { 'হাজার': 1000, 'লাখ': 100000, 'লক্ষ': 100000, 'k': 1000 };
+
+function wordReG(alt) {
+  return new RegExp('(?<!' + NOT_WORD + ')(?:' + alt + ')(?!' + NOT_WORD + ')', 'giu');
+}
+
+// Amounts that are an advance, not the price: a number next to
+// "advance"/"অগ্রিম" in either order ("5000 advance", "advance 5000",
+// "অগ্রিম ৫০০০"), with an optional currency word. Those numbers must
+// never be read as the price, and are masked out of the scope and the
+// description like the price is — "18000 taka 5000 advance" used to
+// give price 5000 and leave the scope as "electrician 18000 advance".
+function advanceSpans(text) {
+  const out = [];
+  const re = wordReG('(?:([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*' + CURRENCY + '?\\s*(?:advance|অগ্রিম)|(?:advance|অগ্রিম)\\s*:?\\s*(?:of\\s+)?' + CURRENCY + '?\\s*([0-9][0-9,]*(?:\\.[0-9]+)?))');
+  let hit;
+  while ((hit = re.exec(text)) !== null) {
+    out.push({ start: hit.index, end: hit.index + hit[0].length });
   }
-  m = wordRe('([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*' + cur).exec(masked);
-  if (m) {
-    return { value: toNumber(m[1]), start: m.index, end: m.index + m[0].length };
+  return out;
+}
+
+// The price is the number next to a currency word or a multiplier that
+// is NOT an advance amount — "electrician 18000 taka 5000 advance by
+// Friday" gives 18000, not 5000 (the old code matched "taka 5000"
+// first). Multipliers: "12 হাজার টাকা" -> 12000, "18k" -> 18000,
+// "লাখ"/"লক্ষ" -> x100000. Earliest marked candidate wins; the bare
+// fallback (largest number >= 100) excludes advance amounts too.
+function priceMatch(masked, adv) {
+  const inAdvance = (s, e) => adv.some((a) => s < a.end && e > a.start);
+  const numPat = '([0-9][0-9,]*(?:\\.[0-9]+)?)';
+  const multPat = '(?:\\s*(হাজার|লাখ|লক্ষ|k))?';
+  const rawNum = (s) => Number(String(s).replace(/,/g, ''));
+  const marked = [];
+  // Number first: "18000 taka", "12 হাজার টাকা", "18k".
+  let re = wordReG(numPat + multPat + '(?:\\s*(৳|টাকা|taka|bdt|tk))?');
+  let hit;
+  while ((hit = re.exec(masked)) !== null) {
+    if (hit[2] == null && hit[3] == null) continue; // no marker: bare number, handled below
+    const mult = hit[2] ? MULTIPLIERS[hit[2].toLowerCase()] : 1;
+    marked.push({ value: Math.round(rawNum(hit[1]) * mult), start: hit.index, end: hit.index + hit[0].length, numStart: hit.index, numEnd: hit.index + hit[1].length });
+  }
+  // Currency first: "৳18000", "টাকা ১৮০০০".
+  re = wordReG('(?:৳|টাকা|taka|bdt|tk)\\s*' + numPat + multPat);
+  while ((hit = re.exec(masked)) !== null) {
+    const mult = hit[2] ? MULTIPLIERS[hit[2].toLowerCase()] : 1;
+    const numStart = hit.index + hit[0].indexOf(hit[1]);
+    marked.push({ value: Math.round(rawNum(hit[1]) * mult), start: hit.index, end: hit.index + hit[0].length, numStart, numEnd: numStart + hit[1].length });
+  }
+  marked.sort((a, b) => a.start - b.start);
+  for (const c of marked) {
+    if (inAdvance(c.numStart, c.numEnd)) continue;
+    return { value: c.value, start: c.start, end: c.end };
   }
   // Bare number: the largest one of 100 or more ("2 bedroom" must never
   // win over the price). Deadline spans are already masked out, so a
   // "4 Dec" can never be read as a price.
   let best = null;
   const bare = /[0-9][0-9,]*(?:\.[0-9]+)?/g;
-  let hit;
   while ((hit = bare.exec(masked)) !== null) {
     const v = toNumber(hit[0]);
-    if (v >= 100 && (best == null || v > best.value)) {
+    if (v >= 100 && !inAdvance(hit.index, hit.index + hit[0].length) && (best == null || v > best.value)) {
       best = { value: v, start: hit.index, end: hit.index + hit[0].length };
     }
   }
@@ -241,9 +319,12 @@ function parsePrompt(text) {
   const deadline = cands.length ? cands[0] : null;
 
   // Price is matched on text with the deadline span blanked out.
+  // Advance amounts are computed on the same masked text and excluded
+  // from the price — and masked out of the scope/description too.
   let masked = low;
   if (deadline) masked = masked.slice(0, deadline.start) + ' '.repeat(deadline.end - deadline.start) + masked.slice(deadline.end);
-  const price = priceMatch(low, masked);
+  const adv = advanceSpans(masked);
+  const price = priceMatch(masked, adv);
   const trade = tradeMatch(low);
 
   const missing = [];
@@ -263,8 +344,8 @@ function parsePrompt(text) {
   const tradeSpans = tradeOccurrences(low, trade ? trade.word : null).filter(function (s) {
     return !/^\s*করতে(?![\p{L}\p{N}])/u.test(low.slice(s.end));
   });
-  const description = cleanDescription(norm, [...tradeSpans, price, deadline]);
-  const scope = cleanDescription(norm, [price, deadline]);
+  const description = cleanDescription(norm, [...tradeSpans, price, deadline, ...adv]);
+  const scope = cleanDescription(norm, [price, deadline, ...adv]);
 
   return {
     trade: trade ? trade.trade : null,

@@ -4,7 +4,7 @@
 const express = require('express');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const { db, now, fingerprint, randomToken, newId, expiryDate, getAdapter, resetRateLimits, LOG_PATH, baseUrl, addEvent, getJob, createWorkerToken, demoAllowed, upsertUser, createEventTriggers, TEST_MODE } = require('../src/shared');
+const { db, now, fingerprint, randomToken, newId, expiryDate, getAdapter, resetRateLimits, LOG_PATH, baseUrl, addEvent, getJob, createWorkerToken, demoAllowed, deleteDemoJob, upsertUser, err, TEST_MODE } = require('../src/shared');
 // P2-8: one demo, one dataset — the seed values live in
 // server/src/demo-seed.js and nowhere else.
 const { DEMO_SEED } = require('../src/demo-seed');
@@ -99,50 +99,7 @@ function resolveDemoVisitor(req, res) {
 // user can never be logged out or wiped by a demo reset.
 function clearDemoNamespace(visitor) {
   const jobs = db.prepare('SELECT id FROM Job WHERE demo_visitor = ?').all(visitor.tag);
-  for (const { id } of jobs) {
-    db.prepare('DELETE FROM WorkerToken WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM JobVersion WHERE job_id = ?').run(id);
-    // Event rows are append-only at the storage layer (a BEFORE DELETE
-    // trigger raises on any Event delete): the sanctioned demo-wipe
-    // pattern drops the triggers, deletes only this visitor's demo
-    // events, and recreates them — all synchronously, so no other
-    // request can interleave while the triggers are down.
-    db.exec('DROP TRIGGER IF EXISTS event_no_update; DROP TRIGGER IF EXISTS event_no_delete;');
-    try {
-      db.prepare('DELETE FROM Event WHERE job_id = ?').run(id);
-    } finally {
-      createEventTriggers();
-    }
-    db.prepare('DELETE FROM Payment WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM Photo WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM LocationShare WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM LocationTrail WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM ChangeProposal WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM Billing WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM PassportEntry WHERE job_id = ?').run(id);
-    // FK children that were missed: a shared live-trip link
-    // (TripShare.job_id REFERENCES Job) and a bid job accepted into
-    // this job (BidJob.job_id REFERENCES Job) both block DELETE FROM
-    // Job — re-seeding a demo that had shared its trip crashed the
-    // server with FOREIGN KEY constraint failed. Delete them (and the
-    // linked bid job's own bids/photos, and the job's SMS log rows)
-    // before the parent Job row.
-    db.prepare('DELETE FROM TripShare WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM SmsLog WHERE job_id = ?').run(id);
-    const linkedBidJobs = db.prepare('SELECT id FROM BidJob WHERE job_id = ?').all(id);
-    for (const b of linkedBidJobs) {
-      db.prepare('DELETE FROM Bid WHERE bid_job_id = ?').run(b.id);
-      db.prepare('DELETE FROM BidJobPhoto WHERE bid_job_id = ?').run(b.id);
-      db.prepare('DELETE FROM BidJob WHERE id = ?').run(b.id);
-    }
-    const disputes = db.prepare('SELECT id FROM Dispute WHERE job_id = ?').all(id);
-    for (const d of disputes) {
-      db.prepare('DELETE FROM DisputeResolution WHERE dispute_id = ?').run(d.id);
-      db.prepare('DELETE FROM DisputeStatement WHERE dispute_id = ?').run(d.id);
-    }
-    db.prepare('DELETE FROM Dispute WHERE job_id = ?').run(id);
-    db.prepare('DELETE FROM Job WHERE id = ?').run(id);
-  }
+  for (const { id } of jobs) deleteDemoJob(id);
   for (const phone of [visitor.phones.hirer, visitor.phones.worker]) {
     const user = db.prepare('SELECT id FROM User WHERE phone = ?').get(phone);
     // A real user on this number — as hirer OR as worker on a real job:
@@ -171,6 +128,29 @@ function clearDemoNamespace(visitor) {
   }
 }
 
+// Demo seed cap (Claude review 4, item 3): at most 10 seeds per IP per
+// rolling hour on the public, token-less path. A request carrying the
+// configured demo token is team-only and exempt. In-memory per process
+// (a restart resets the counters — acceptable for an abuse brake, and
+// the 24-hour demo purge below is the durable backstop). `req.ip` is
+// correct here because the server sets `trust proxy` (see server.js).
+const SEED_CAP_PER_HOUR = 10;
+const SEED_CAP_WINDOW_MS = 60 * 60 * 1000;
+const seedCapHits = new Map(); // ip -> [epoch ms of allowed seeds]
+function seedCapAllowed(req) {
+  const configured = process.env.DEALCRAFT_DEMO_TOKEN;
+  const supplied = req.get('x-demo-token')
+    || (req.body && req.body.demoToken) || req.query.demoToken;
+  if (configured && supplied === configured) return true; // team-only: exempt
+  const ip = req.ip || 'unknown';
+  const nowMs = Date.now();
+  const hits = (seedCapHits.get(ip) || []).filter((t) => nowMs - t < SEED_CAP_WINDOW_MS);
+  if (hits.length >= SEED_CAP_PER_HOUR) return false;
+  hits.push(nowMs);
+  seedCapHits.set(ip, hits);
+  return true;
+}
+
 router.post('/api/demo/reset', (req, res) => {
   if (!demoAllowed(req, res)) return;
   const visitor = resolveDemoVisitor(req, res);
@@ -182,6 +162,12 @@ router.post('/api/demo/reset', (req, res) => {
 
 router.post('/api/demo/seed', async (req, res) => {
   if (!demoAllowed(req, res)) return;
+  // Seed cap (Claude review 4): the public, token-less demo seed is
+  // capped at 10 seeds per IP per hour — 40 rapid seeds from one IP
+  // used to create 40 demo jobs and fill the database. Requests
+  // carrying the demo token are team-only (the regression suite) and
+  // are exempt, so the suite's seeding keeps working.
+  if (!seedCapAllowed(req)) return err(res, 429, 'demo seed limit: 10 seeds per hour per IP — try again later');
   const visitor = resolveDemoVisitor(req, res);
   clearDemoNamespace(visitor);
   resetRateLimits();

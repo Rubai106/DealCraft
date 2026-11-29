@@ -19,6 +19,7 @@ const {
   db, now, authedUser, workerTokenForJob, servePhoto, err, getJob,
 } = require('./src/shared');
 const { runRetention } = require('./src/retention');
+const { getPdfEngine, probePdfEngine } = require('./src/pdf-engine');
 const { securityHeaders } = require('./src/security-headers');
 const { originCheck } = require('./src/origin-check');
 const { rateLimit } = require('./src/rate-limit');
@@ -90,8 +91,16 @@ app.get('/api/health', (req, res) => {
 
 // Public client config: the single source of truth for feature flags the
 // client must honour (bidding on/off). No secrets here — just flags.
+// pdfEngine is the ResolvePack PDF engine signal (Claude review 4,
+// item 2): 'unknown' until probed, then 'chromium' or 'pdfkit'. The
+// probe is kicked off lazily on the first config read (fire-and-forget —
+// the endpoint never blocks on a browser launch); the client re-reads
+// the flag when it opens a ResolvePack row. 'pdfkit' means Bangla PDFs
+// render with broken conjuncts on this host, so the UI must say so and
+// lead with the JSON export.
 app.get('/api/config', (req, res) => {
-  res.json({ biddingEnabled: BIDDING_ENABLED });
+  probePdfEngine();
+  res.json({ biddingEnabled: BIDDING_ENABLED, pdfEngine: getPdfEngine() });
 });
 
 app.get('/api/fairscope', (req, res) => {

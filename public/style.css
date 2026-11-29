@@ -131,7 +131,7 @@ label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform
    than "CLEAR WORK." — per-language sizes via html[lang]. */
 .hero-panel{position:relative;container-type:inline-size;width:100%;max-width:900px;margin:0 auto;text-align:left;background:var(--orange);padding:40px 28px 120px}
 @media(min-width:900px){.hero-panel{padding:48px 40px 128px}}
-h1.hero-title{font-family:var(--display);line-height:.94;letter-spacing:-.01em;text-transform:uppercase;margin:0 0 18px;color:#141414}
+h1.hero-title{font-family:var(--display);line-height:.94;letter-spacing:-.01em;text-transform:uppercase;margin:0 0 10px;color:#141414}
 .hero-title .hl-line{display:block;font-family:'Noto Sans Bengali',var(--display);white-space:nowrap;color:#141414}
 .hero-title .hl-1{font-size:clamp(26px,14cqi,118px)}
 .hero-title .hl-2{font-size:clamp(20px,13.5cqi,118px)}
@@ -143,7 +143,17 @@ html[lang="bn"] .hero-title .hl-2{font-size:clamp(24px,15.6cqi,130px)}
 .hero-corner{position:absolute;z-index:1;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#141414}
 .hero-corner-tr{top:20px;right:40px}
 .hero-corner-bl{bottom:24px;left:40px;max-width:200px;line-height:1.6}
-.hero-sub{color:#1a1a1a;font-size:15px;max-width:52ch;margin:0 0 20px}
+.hero-sub{color:#1a1a1a;font-size:15px;max-width:52ch;margin:0 0 6px}
+/* Subject line under the headline (Claude review 4, item 4): at 360px
+   the hero showed the headline + START A RECORD but never said what
+   the product is. One plain sentence, 16px semibold, tight leading —
+   the hero must still fit one viewport at 390x844, so the sub/title/
+   subject margins are kept short (the subject line cost ~30px; the
+   margins above give it back). At ≤979px the operative rules are the
+   later ones in this file (.hero-panel padding, .hero-left gap) — the
+   first hero block's margins are shadowed there, so the room comes
+   from those rules, not this one. */
+.hero-subject{color:#1a1a1a;font-size:16px;font-weight:600;line-height:1.4;max-width:52ch;margin:0 0 4px}
 .hero-panel .btn-row{justify-content:flex-start;position:relative;z-index:3}
 /* Secondary CTA — a quiet text link with an arrow, not a second button.
    One dominant action per premium pattern. */
@@ -310,6 +320,9 @@ html.js .faq-row.open .faq-a{grid-template-rows:1fr;opacity:1}
 .steps span.on{background:#000;color:#fff;border-color:#000}
 .record{border:1px solid #111;border-left:0;border-right:0;padding:22px 0;margin:16px 0}
 .record h3{margin-top:0}
+/* One-line confirm above the review table: the parsed price and
+   deadline, in plain words, before the record is created. */
+.review-confirm{font-size:17px;font-weight:700;line-height:1.5;margin:0 0 12px;padding:12px 14px;background:#FFF3EC;border:1px solid #FF5A1F;border-left:4px solid #FF5A1F}
 .record table{width:100%;border-collapse:collapse;font-size:15px}
 .record td,.record th{border-bottom:1px solid #eee;padding:10px 4px;text-align:left;vertical-align:top}
 .record th{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#666}
@@ -906,7 +919,7 @@ h1.hero-title{margin:0 0 12px}
 /* Small screens: tighten the hero so it still fits one viewport. */
 @media(max-width:979px){
   .hero-grid{padding:66px 16px 4px;gap:6px}
-  .hero-left{gap:8px}
+  .hero-left{gap:6px}
   .hero-sub{display:none}
   .prompt-hint{display:none}
   .prompt-box{padding:10px 12px}
@@ -915,7 +928,7 @@ h1.hero-title{margin:0 0 12px}
   .demo-player{padding:8px 12px}
   .demo-track{height:28px;margin:8px 0 4px}
   .demo-dist{display:none}
-  .hero-panel{padding:10px 16px 10px}
+  .hero-panel{padding:6px 16px 6px}
   h1.hero-title{margin-bottom:6px}
   .hero-sub{font-size:14px;margin-bottom:8px}
   .prompt-box{padding:10px}
@@ -923,6 +936,22 @@ h1.hero-title{margin:0 0 12px}
   .hire-choice-t{font-size:17px}
   .demo-player{padding:10px;margin-top:0}
   .demo-track{margin:6px 0 4px}
+}
+/* Subject-line room at ≤390px (Claude review 4, item 4): at 320px the
+   subject wraps to two lines (45px) and the landing overflowed by
+   20px. This block MUST sit after the ≤979px block above — same
+   specificity, later wins — or the 979px rules shadow every cut. The
+   panel, title, button row, prompt box and journey strip each give a
+   few pixels; 360x640 and 390x844 already fit exactly, so the same
+   cuts only add slack there. */
+@media(max-width:390px){
+  .hero-subject{margin-bottom:0}
+  .hero-panel{padding:4px 12px}
+  h1.hero-title{margin-bottom:2px}
+  .hero-panel .btn-row{margin-top:4px}
+  .hero-left{gap:4px}
+  .prompt-box{padding:8px}
+  .journey5 li{padding-top:4px;padding-bottom:4px}
 }
 @media(max-width:390px){
   .hero-title .hl-1{font-size:clamp(24px,11.5cqi,118px)}
