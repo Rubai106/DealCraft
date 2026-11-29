@@ -82,7 +82,7 @@ input[type=checkbox]{min-height:0}
 <body class="light-page worker-page">
 <header class="topbar"><span style="font-family:'Oswald',sans-serif;font-size:20px">DEALCRAFT<span style="color:#FF5A1F">.</span></span><div class="lang-toggle" role="group" aria-label="Language / ভাষা"><button type="button" id="lang-bn" aria-pressed="false">বাংলা</button><button type="button" id="lang-en" aria-pressed="true">EN</button></div><span class="mono" style="color:#bbb" data-i18n="w.roleTag">WORKER</span></header>
 <main>
-  <h1 id="w-title" data-i18n="w.title" style="font-family:'Oswald','Noto Sans Bengali',sans-serif;font-size:26px;line-height:1.1;text-transform:uppercase;margin:2px 0 6px">Work record</h1>
+  <h1 id="w-title" data-i18n="w.title" style="font-family:'Oswald','Noto Sans Bengali',sans-serif;font-size:26px;line-height:1.1;margin:2px 0 6px">Work record</h1>
   <div id="w-step-banner" class="notice" hidden></div>
   <div id="w-err" class="error" hidden></div>
   <!-- P4: success checkmark only — no card stacks, tilt or heavy shadows here. -->
@@ -111,13 +111,13 @@ input[type=checkbox]{min-height:0}
   </section>
 
   <section id="w-myjobs" hidden>
-    <h2 data-i18n="w.myJobs" style="font-family:'Oswald',sans-serif;text-transform:uppercase">My jobs</h2>
+    <h2 data-i18n="w.myJobs" style="font-family:'Oswald',sans-serif">My jobs</h2>
     <div id="w-myjobs-list"></div>
     <p class="small" id="w-myjobs-empty" hidden data-i18n="w.myJobsEmpty">No jobs yet.</p>
   </section>
 
   <section id="w-change" hidden>
-    <h2 data-i18n="w.changeTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">Change proposal</h2>
+    <h2 data-i18n="w.changeTitle" style="font-family:'Oswald',sans-serif">Change proposal</h2>
     <div id="w-change-text" class="notice"></div>
     <button class="big-btn" id="w-ch-accept" type="button" data-i18n="w.chAccept">Accept</button>
     <button class="big-btn ghost" id="w-ch-reject" type="button" data-i18n="w.chReject">Reject</button>
@@ -132,8 +132,9 @@ input[type=checkbox]{min-height:0}
   </section>
 
   <section id="w-pay" hidden>
-    <h2 data-i18n="w.payTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">Did you receive the money?</h2>
+    <h2 data-i18n="w.payTitle" style="font-family:'Oswald',sans-serif">Did you receive the money?</h2>
     <div id="w-pay-text" class="notice"></div>
+    <p class="small" data-i18n="w.payDisclaimer">This records what both sides say happened. It does not verify a bank, bKash or Nagad transfer.</p>
     <button class="big-btn" id="w-pay-ok" type="button" data-i18n="w.payOk">Received</button>
     <button class="big-btn ghost" id="w-pay-bad" type="button" data-i18n="w.payBad">Amount is incorrect</button>
     <div id="w-pay-otp-box" hidden>
@@ -146,9 +147,9 @@ input[type=checkbox]{min-height:0}
   </section>
 
   <section id="w-mile" hidden>
-    <h2 data-i18n="w.mileTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">Milestones</h2>
+    <h2 data-i18n="w.mileTitle" style="font-family:'Oswald',sans-serif">Milestones</h2>
     <div id="w-mile-list"></div>
-    <h2 data-i18n="w.photoTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">Add a photo</h2>
+    <h2 data-i18n="w.photoTitle" style="font-family:'Oswald',sans-serif">Add a photo</h2>
     <label for="w-photo" data-i18n="w.photoLabel">ছবি</label>
     <input id="w-photo" type="file" accept="image/*">
     <img id="w-photo-preview" hidden alt="" style="max-width:100%;margin:8px 0;border:2px solid #111">
@@ -159,7 +160,7 @@ input[type=checkbox]{min-height:0}
   </section>
 
   <section id="w-loc" hidden>
-    <h2 data-i18n="w.locTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">Live location</h2>
+    <h2 data-i18n="w.locTitle" style="font-family:'Oswald',sans-serif">Live location</h2>
     <p class="small" data-i18n="w.locText">Only this job's hirer sees it. It stops when the job ends.</p>
     <p><span class="pill" id="w-loc-status">বন্ধ</span></p>
     <p class="small" id="w-loc-info">—</p>
@@ -173,7 +174,7 @@ input[type=checkbox]{min-height:0}
   </section>
 
   <section id="w-say" hidden>
-    <h2 data-i18n="w.sayTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">Add your statement</h2>
+    <h2 data-i18n="w.sayTitle" style="font-family:'Oswald',sans-serif">Add your statement</h2>
     <div id="w-stmt-chips" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px">
       <button type="button" class="pill" data-chip="w.chipUnfinished" style="cursor:pointer;border:2px solid #111;background:#FBFAF7;color:#111;padding:8px 12px" data-i18n="w.chipUnfinished">Work not finished</button>
       <button type="button" class="pill" data-chip="w.chipPayWrong" style="cursor:pointer;border:2px solid #111;background:#FBFAF7;color:#111;padding:8px 12px" data-i18n="w.chipPayWrong">Payment is wrong</button>
@@ -185,7 +186,7 @@ input[type=checkbox]{min-height:0}
   </section>
 
   <section id="w-resolve" hidden>
-    <h2 data-i18n="w.resTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">Resolution proposal</h2>
+    <h2 data-i18n="w.resTitle" style="font-family:'Oswald',sans-serif">Resolution proposal</h2>
     <div id="w-resolve-text" class="notice"></div>
     <p class="small" data-i18n="w.resText">Hirer একটি সমাধানের প্রস্তাব দিয়েছে। আপনি মানলে তবেই কাজটি আবার ACTIVE হবে — না মানলে Dispute খোলাই থাকবে। / The hirer proposed a resolution. The job returns to ACTIVE only if you accept it.</p>
     <button class="big-btn" id="w-res-accept" type="button" data-i18n="w.resAccept">Accept resolution</button>
@@ -193,7 +194,7 @@ input[type=checkbox]{min-height:0}
   </section>
 
   <section id="w-passport" hidden>
-    <h2 data-i18n="w.ppTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">WorkPassport — my record</h2>
+    <h2 data-i18n="w.ppTitle" style="font-family:'Oswald',sans-serif">WorkPassport — my record</h2>
     <p class="small" data-i18n="w.ppText">You choose what it shows — amounts and photos. The hirer's name is shown only if the hirer allows it.</p>
     <p><label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="w-pp-amounts" style="width:auto"> <span data-i18n="w.ppAmounts">টাকার অঙ্ক দেখান</span></label></p>
     <p><label style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" id="w-pp-photos" style="width:auto"> <span data-i18n="w.ppPhotos">ছবি দেখান</span></label></p>
@@ -202,7 +203,7 @@ input[type=checkbox]{min-height:0}
   </section>
 
   <section id="w-close" hidden>
-    <h2 data-i18n="w.closeTitle" style="font-family:'Oswald',sans-serif;text-transform:uppercase">Close the job</h2>
+    <h2 data-i18n="w.closeTitle" style="font-family:'Oswald',sans-serif">Close the job</h2>
     <p class="small" data-i18n="w.closeText">কাজ শেষ হলে নিচের বোতাম চাপুন — একটি OTP কোড আসবে। কোডটি Hirer-কে জানান, Hirer ওই কোড দিয়ে কাজটি বন্ধ করবেন। / When the work is done, tap below — a code arrives. Give it to the hirer; they close the job with it.</p>
     <button class="big-btn orange" id="w-close-btn" type="button" data-i18n="w.closeBtn">Confirm close</button>
     <p class="notice" id="w-close-note" hidden data-i18n="w.closeNote">কোড পাঠানো হয়েছে — Hirer-কে কোডটি জানান। / Code sent — give it to the hirer.</p>
@@ -240,6 +241,7 @@ var WI18N={
  'w.chAsk':{bn:'জিজ্ঞাসা করুন',en:'Ask a question'},
  'w.chSend':{bn:'OTP দিয়ে পাঠান',en:'Send with OTP'},
  'w.payOk':{bn:'পেয়েছি',en:'Received'},
+ 'w.payDisclaimer':{bn:'এটি দুই পক্ষের কথা রেকর্ড করে। এটি ব্যাংক, বিকাশ বা নগদ লেনদেন যাচাই করে না।',en:'This records what both sides say happened. It does not verify a bank, bKash or Nagad transfer.'},
  'w.payBad':{bn:'টাকার পরিমাণ ভুল',en:'Amount is incorrect'},
  'w.paySend':{bn:'নিশ্চিত করুন',en:'Confirm'},
  'w.photoSend':{bn:'ছবি আপলোড করুন',en:'Upload photo'},
@@ -247,7 +249,7 @@ var WI18N={
  'w.locPause':{bn:'বিরতি',en:'Pause'},
  'w.locResume':{bn:'আবার শুরু',en:'Resume'},
  'w.locStop':{bn:'বন্ধ করুন',en:'Stop sharing'},
- 'w.locText':{bn:'শুধু এই কাজের হায়ারার দেখবেন। কাজ শেষ হলে বন্ধ হয়ে যাবে।',en:"Only this job's hirer sees it. It stops when the job ends."},
+ 'w.locText':{bn:'এই কাজ চলাকালীন শুধু এই কাজের হায়ারার আপনার লোকেশন দেখতে পারবেন। আপনি যেকোনো সময় শেয়ার বন্ধ করতে পারবেন।',en:"Only this job's hirer can see your location while this job is active. You can stop sharing anytime."},
  'w.stmtSend':{bn:'পাঠান',en:'Send'},
  'w.resTitle':{bn:'সমাধানের প্রস্তাব',en:'Resolution proposal'},
  'w.resText':{bn:'হায়ারার একটি সমাধানের প্রস্তাব দিয়েছে। আপনি মানলে তবেই কাজটি আবার চালু হবে — না মানলে Dispute খোলাই থাকবে।',en:'The hirer proposed a resolution. The job returns to ACTIVE only if you accept it.'},
@@ -498,6 +500,10 @@ function wRenderChange(proposed,price){
 }
 function wRenderPay(pay){
  $('w-pay-text').textContent=(wLang==='bn'?'টাকা: ':'Amount: ')+taka(pay.amount)+' · '+(pay.method==='Cash'?(wLang==='bn'?'নগদ':'Cash'):(pay.method||''))+' · '+(pay.date?wFmtDate(pay.date):'');
+ /* The ack button names the amount: "I received ৳5,000", not a bare
+    "Paid" — the worker confirms receipt of a specific sum. */
+ var okBtn=$('w-pay-ok');
+ if(okBtn)okBtn.textContent=(wLang==='bn'?'আমি পেয়েছি ':'I received ')+taka(pay.amount);
 }
 function wRenderMiles(miles,canComplete){
  if(!miles.length)return;

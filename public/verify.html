@@ -47,7 +47,7 @@
 <header class="topbar"><span style="font-family:'Oswald',sans-serif;font-size:20px">DEALCRAFT<span style="color:#FF5A1F">.</span></span><div class="lang-toggle" role="group" aria-label="Language / ভাষা"><button type="button" id="lang-bn" aria-pressed="false">বাংলা</button><button type="button" id="lang-en" aria-pressed="true">EN</button></div><span class="mono" style="color:#bbb">VERIFY</span></header>
 <div class="wrap">
   <h1 data-i18n="v.heading">Verify a record</h1>
-  <p data-i18n="v.intro">Every ResolvePack carries a QR code that opens this page for the job's version. This page checks that fingerprint against the stored record — a lookup, nothing more. It also shows the job's status and whether this version is still the current one, so an old pack cannot pass as the live deal.</p>
+  <p data-i18n="v.intro">Every ResolvePack carries a QR code that opens this page for the job's version. This page checks that fingerprint against the stored record — a lookup, nothing more. It also shows the job's status and whether this version is still the current one, so an old pack cannot pass as the live deal. The saved record matches this version. This does not verify work quality, a payment transfer or the truth of any statement.</p>
   <div class="card" id="verify-card">
     <p class="verdict" id="verify-result">Checking…</p>
     <p id="verify-detail" class="small">Reading the fingerprint from the link.</p>
@@ -97,7 +97,7 @@
   var vLang=localStorage.getItem('dc_lang')||'en';
   var VI18N={
    'v.heading':{bn:'রেকর্ড যাচাই করুন',en:'Verify a record'},
-   'v.intro':{bn:'প্রতিটি ResolvePack-এ একটি QR কোড থাকে, যা এই পৃষ্ঠাটি খোলে। এই পৃষ্ঠা ফিঙ্গারপ্রিন্টটি সংরক্ষিত রেকর্ডের সঙ্গে মিলিয়ে দেখে — শুধু একটি খোঁজ, এর বেশি কিছু নয়। কাজের অবস্থা ও এই সংস্করণটি এখনো বর্তমান কি না, তাও দেখায়, যাতে পুরনো প্যাক নতুন চুক্তি বলে চালানো না যায়।',en:'Every ResolvePack carries a QR code that opens this page for the job\'s version. This page checks that fingerprint against the stored record — a lookup, nothing more. It also shows the job\'s status and whether this version is still the current one, so an old pack cannot pass as the live deal.'},
+   'v.intro':{bn:'প্রতিটি ResolvePack-এ একটি QR কোড থাকে, যা এই পৃষ্ঠাটি খোলে। এই পৃষ্ঠা ফিঙ্গারপ্রিন্টটি সংরক্ষিত রেকর্ডের সঙ্গে মিলিয়ে দেখে — শুধু একটি খোঁজ, এর বেশি কিছু নয়। কাজের অবস্থা ও এই সংস্করণটি এখনো বর্তমান কি না, তাও দেখায়, যাতে পুরনো প্যাক নতুন চুক্তি বলে চালানো না যায়। এটি কাজের মান, পেমেন্ট লেনদেন বা কোনো বক্তব্যের সত্যতা যাচাই করে না।',en:'Every ResolvePack carries a QR code that opens this page for the job\'s version. This page checks that fingerprint against the stored record — a lookup, nothing more. It also shows the job\'s status and whether this version is still the current one, so an old pack cannot pass as the live deal. The saved record matches this version. This does not verify work quality, a payment transfer or the truth of any statement.'},
    'v.checkBtn':{bn:'যাচাই করুন',en:'Check'},
    'v.packHeading':{bn:'ResolvePack ফাইল যাচাই করুন',en:'Check a ResolvePack file'},
    'v.packIntro':{bn:'নিচে ResolvePack JSON পেস্ট করুন, বা .json ফাইল আপলোড করুন। এই পৃষ্ঠা পুরো হ্যাশ চেইন আপনার ব্রাউজারেই আবার হিসাব করে — সার্ভারের কথায় ভরসা করে না।',en:'Paste a ResolvePack JSON below, or upload the .json file. This page recomputes the whole hash chain in your browser — it does not trust the server\'s say-so.'},

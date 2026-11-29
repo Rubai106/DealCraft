@@ -70,7 +70,7 @@
         <span class="hire-choice-t" data-i18n="hire.directT">Hire someone I know</span>
         <span class="hire-choice-s" data-i18n="hire.directS">Direct hire — 5 steps, OTP both sides</span>
       </button>
-      <button class="hire-choice btn-3d" type="button" id="hire-bids">
+      <button class="hire-choice btn-3d" type="button" id="hire-bids" hidden>
         <span class="hire-choice-t" data-i18n="hire.bidsT">Get bids</span>
         <span class="hire-choice-s" data-i18n="hire.bidsS">Find a repairer — cheapest first</span>
       </button>
@@ -79,8 +79,8 @@
     <ol class="journey5" id="journey5" aria-label="Five steps">
       <li><b>1</b><span data-i18n="j5s1">Say the job</span></li>
       <li><b>2</b><span data-i18n="j5s2">Both confirm</span></li>
-      <li><b>3</b><span data-i18n="j5s3">Live location</span></li>
-      <li><b>4</b><span data-i18n="j5s4">One tap paid</span></li>
+      <li><b>3</b><span data-i18n="j5s3">Optional location</span></li>
+      <li><b>4</b><span data-i18n="j5s4">Record payment</span></li>
       <li><b>5</b><span data-i18n="j5s5">Done</span></li>
     </ol>
   </div>
@@ -93,6 +93,7 @@
           <p class="rcard-scope" data-i18n="demo.scope">পুরো ফ্ল্যাটের রিওয়্যারিং · ২৪ পয়েন্ট</p>
           <div class="rcard-rows"><div><span data-i18n="bal.agreed">মোট</span><b>৳18,000</b></div></div>
         </div>
+        <p class="mono" data-i18n="card.illustrative" style="font-size:11px;letter-spacing:.14em;color:#555;margin:0 0 8px">Illustrative record</p>
         <article class="rcard rcard-main" aria-label="Active work record, version 2">
           <div class="rcard-top"><span class="rcard-ver" data-i18n="card.mainVer">V2 · ACTIVE</span><span data-i18n="card.fp">SHA-256 FINGERPRINT</span></div>
           <h3 class="rcard-trade" data-i18n="trade.electrician">ELECTRICIAN</h3>
@@ -114,7 +115,7 @@
     </div>
     <!-- Tap-through / auto-playing live demo — reaches Arrived, no scrolling. -->
     <div class="demo-player" id="demo-player" aria-label="Live location demo">
-      <div class="demo-top"><span class="mono" data-i18n="demo.liveTag">LIVE DEMO · DHAKA</span><span class="pill pill-orange" id="demo-status">En route</span></div>
+      <div class="demo-top"><span class="mono" data-i18n="demo.liveTag">SIMULATED PRODUCT PREVIEW · DHAKA</span><span class="pill pill-orange" id="demo-status">En route</span></div>
       <div class="demo-track" aria-hidden="true"><div class="demo-route"></div><span class="demo-dot" id="demo-dot"></span><span class="demo-pin">⌂</span></div>
       <p class="demo-sim mono" data-i18n="demo.simNote" style="font-size:12px;margin:4px 0 0">Simulated — not a real worker.</p>
       <p class="demo-dist mono" id="demo-dist">2.4 km away · ETA ~7 min</p>
@@ -147,6 +148,7 @@
     <form id="form-login">
       <label for="login-phone" data-i18n="login.phone">Phone number</label>
       <input id="login-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" required>
+      <p class="small" data-i18n="login.banglalinkNote">Use a Banglalink number to receive the SMS verification code. Other operators are not supported for OTP yet.</p>
       <label for="login-name" data-i18n="login.name">Your name (optional)</label>
       <input id="login-name" type="text" autocomplete="name" placeholder="নাম">
       <div class="status" role="status" id="login-status" aria-live="polite"></div>
@@ -200,7 +202,7 @@
     </div>
     <div class="fab-bar">
       <button class="btn btn-orange btn-3d fab-primary" type="button" id="btn-new-job" data-i18n="jobs.new">+ New job — FairScope</button>
-      <button class="btn btn-dark-ghost btn-sm" type="button" id="btn-bid-post" data-i18n="bid.postBtn">Find a repairer — ছবি দিয়ে কাজ দিন</button>
+      <button class="btn btn-dark-ghost btn-sm" type="button" id="btn-bid-post" hidden data-i18n="bid.postBtn">Find a repairer — ছবি দিয়ে কাজ দিন</button>
       <button class="btn btn-dark-ghost btn-sm" type="button" id="btn-refresh" data-i18n="jobs.refresh">Refresh list</button>
     </div>
   </div>
@@ -305,8 +307,8 @@
       <span class="tab-ind" aria-hidden="true"></span>
       <button role="tab" aria-selected="true" data-tab="s1" data-i18n="step.s1">1 · Record</button>
       <button role="tab" aria-selected="false" data-tab="s2" data-i18n="step.s2">2 · Confirm</button>
-      <button role="tab" aria-selected="false" data-tab="s3" data-i18n="step.s3">3 · On the way</button>
-      <button role="tab" aria-selected="false" data-tab="s4" data-i18n="step.s4">4 · Payment</button>
+      <button role="tab" aria-selected="false" data-tab="s3" data-i18n="step.s3">3 · Optional location</button>
+      <button role="tab" aria-selected="false" data-tab="s4" data-i18n="step.s4">4 · Record payment</button>
       <button role="tab" aria-selected="false" data-tab="s5" data-i18n="step.s5">5 · Done</button>
     </nav>
     <div class="view-scroll" id="detail-scroll">
@@ -362,6 +364,7 @@
       <div class="tabpanel" id="tab-s4" hidden>
         <h3 data-i18n="pay.title">Record a payment — PayProof</h3>
         <p data-i18n="pay.text">টাকা দিলে এখানে লিখুন। Worker “Received” বললে তবেই স্বীকৃত হয়।</p>
+        <p class="small" data-i18n="pay.disclaimer">This records what both sides say happened. It does not verify a bank, bKash or Nagad transfer.</p>
         <div id="pay-locked" class="notice" hidden>
           <b>Payments are not open yet</b>
           <p>Available once both sides confirm.</p>
@@ -459,7 +462,7 @@
       <div id="bid-mine-list"><p class="small">—</p></div>
     </div>
     <div class="fab-bar">
-      <button class="btn btn-orange btn-3d fab-primary" type="button" id="btn-find-work" data-i18n="bid.findBtn">Find work — কাজের জন্য দর দিন</button>
+      <button class="btn btn-orange btn-3d fab-primary" type="button" id="btn-find-work" hidden data-i18n="bid.findBtn">Find work — কাজের জন্য দর দিন</button>
     </div>
   </div>
 
@@ -581,6 +584,7 @@
     </div>
     <div class="tabpanel" id="tab-change" style="max-height:calc(100dvh - 72px);overflow-y:auto">
       <h3 data-i18n="change.title">Propose a change — ChangeLock</h3>
+      <p class="small" data-i18n="more.changeDesc">Review a price or scope proposal.</p>
       <p data-i18n="change.text">দাম বা সময় বদলাতে হলে লিখিত প্রস্তাব দিন। Worker মানলে তবেই নতুন সংস্করণ (V2) হয়।</p>
       <div id="change-locked" class="notice" hidden>
         <b>Changes are not open yet</b>
@@ -598,6 +602,7 @@
     </div>
     <div class="tabpanel" id="tab-dispute" hidden style="max-height:calc(100dvh - 72px);overflow-y:auto">
       <h3 data-i18n="dispute.title">Dispute</h3>
+      <p class="small" data-i18n="more.disputeDesc">Keep both sides’ statements together.</p>
       <form id="form-dispute">
         <label for="dis-category" data-i18n="dispute.cat">Category</label>
         <select id="dis-category"><option value="work not completed" data-i18n="dis.cat1">Work not completed</option><option value="quality" data-i18n="dis.cat2">Quality</option><option value="payment" data-i18n="dis.cat3">Payment</option><option value="scope or extra work" data-i18n="dis.cat4">Scope or extra work</option><option value="property damage" data-i18n="dis.cat5">Property damage</option></select>
@@ -627,6 +632,7 @@
     </div>
     <div class="tabpanel" id="tab-passport" hidden style="max-height:calc(100dvh - 72px);overflow-y:auto">
       <h3 data-i18n="detail.passport">WorkPassport</h3>
+      <p class="small" data-i18n="more.passportDesc">Choose which completed jobs to show.</p>
       <p data-i18n="detail.passportText">কাজ বন্ধ হওয়ার পর worker-এর WorkPassport-এ যোগ করুন। কী দেখানো হবে, তা বেছে নিন।</p>
       <div id="passport-hirer-hide" hidden>
       <p><label style="display:flex;gap:10px;align-items:center;font-family:var(--sans);font-size:15px;text-transform:none;letter-spacing:0;color:#111"><input type="checkbox" id="pp-amounts" style="width:auto"> <span data-i18n="pp.showAmounts">Show amounts</span></label></p>
@@ -642,6 +648,7 @@
     </div>
     <div class="tabpanel" id="tab-billing" hidden style="max-height:calc(100dvh - 72px);overflow-y:auto">
       <h3 data-i18n="bill.title">Billing</h3>
+      <p class="small" data-i18n="more.billingDesc">Hirer charges and subscription only.</p>
       <p data-i18n="bill.text">একটি রেকর্ড ৳10, অথবা মাসে ৳70-তে সীমাহীন। Worker-এর জন্য DealCraft ফি নেই।</p>
       <div id="billing-status" class="notice" hidden></div>
       <div class="btn-row"><button class="btn btn-dark btn-3d" type="button" id="btn-caas" data-i18n="bill.caas">Pay ৳10 for this record</button>

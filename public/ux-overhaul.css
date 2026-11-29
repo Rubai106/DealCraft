@@ -64,25 +64,32 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 }
 
 /* Landing page: keep the five stages readable and reachable on narrow phones.
-   It becomes a horizontal, snap-scrolling strip rather than five tiny columns. */
+   They are a 2-row grid (3 + 2) now, not a horizontal snap-scroller: the
+   scroller hid steps 4–5 off-screen with no hint that more was there.
+   Cells are compact rows (number beside the label) so the grid costs
+   about the same height as the old strip. */
 @media (max-width: 560px) {
   .journey5 {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
-    scrollbar-color: #ff5a1f #252525;
-    padding: 2px 2px 9px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    overflow: visible;
+    padding: 0;
   }
   .journey5 li {
-    flex: 0 0 94px;
-    min-width: 94px;
-    scroll-snap-align: start;
+    flex: none;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
     font-size: 10px;
     line-height: 1.35;
-    padding: 9px 7px;
+    padding: 6px;
+    scroll-snap-align: none;
   }
-  .journey5 li b { font-size: 21px; }
+  .journey5 li b { display: inline; font-size: 16px; }
+  .journey5 li span { margin-top: 0; }
   .hero-panel { border-radius: var(--ux-radius); }
   .prompt-box { border-radius: var(--ux-radius-sm); }
   .demo-player { border-radius: var(--ux-radius); }
@@ -623,9 +630,19 @@ body:not(.show-app):has(.hero) .hero-grid {
   height: auto;
   min-height: 100dvh;
   align-content: start;
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
 }
 
+/* (c3) Short viewports (360x640 and the like): the landing hero cannot
+   fit the demo preview as well — the hero is ~870px of content in a
+   640px viewport. Below 700px of height the demo preview (record-card
+   scene is already hidden below 980px wide, so this is the player) is
+   hidden; the "See the demo →" call-to-action in the hero panel still
+   opens the guided demo record, so the demo stays one tap away. Taller
+   phones keep the player on the landing. */
+@media (max-height: 700px) {
+  body:not(.show-app) .hero-visual { display: none; }
+}
 /* (c2) 390px landing overflow (finisher fix, 2026-11-28): at 390px the
    hero stacked 860px tall against an 844px viewport — the 24px top
    margin on .hero-visual (style.css, <=979px) was the 16px over. Below
@@ -662,16 +679,19 @@ body:not(.show-app):has(.hero) .hero-grid {
 
 /* (b1)+(b3) Step panels start below the stepper and stay there: the
    stepper paints above panel content, and the detail scroller gets
-   bottom padding >= the CALL WORKER bar height (~67px + margin) so the
-   last row (milestone 3, photos, close buttons) can scroll fully above
-   the bar instead of half-cutting at the scroller's bottom edge. */
+   bottom padding >= the CALL WORKER bar height so the last row
+   (milestone 3, photos, close buttons, the receipt's last row) can
+   scroll fully above the bar instead of half-cutting at the scroller's
+   bottom edge. Measured 2026-11-29 in headless Chromium at 390px: the
+   wrapped fab-bar is 119px tall (CALL WORKER + MORE on two rows), so
+   the padding is 120px — the old 96px assumed a single-row bar. */
 #view-detail .stepper {
   position: relative;
   z-index: 2;
 }
 #view-detail #detail-scroll {
   scroll-padding-top: 8px;
-  padding-bottom: 96px;
+  padding-bottom: 120px;
 }
 
 /* (d) My Jobs at 390px: the ghost buttons kept white-space:nowrap while

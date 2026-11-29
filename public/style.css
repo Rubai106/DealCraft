@@ -651,8 +651,7 @@ h1.hero-title .hl-2{--ld:.22s}
    One matte card per job, hard offset shadow, hover depth; the numeral
    (amount, or job number when amounts are hidden) is the visual. */
 .pp-jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin:0 0 28px}
-.pp-job{background:var(--paper);color:#111;border:1px solid var(--line-light);border-radius:16px;padding:20px 18px 16px;box-shadow:var(--shadow-2);transition:transform var(--dur-std) var(--ease-out),box-shadow var(--dur-std) var(--ease-out);animation:ppJobIn var(--dur-em) var(--ease-out) both;animation-delay:calc(var(--i,0)*70ms)}
-.pp-job:hover{transform:translateY(-4px);box-shadow:var(--shadow-3)}
+.pp-job{background:var(--paper);color:#111;border:1px solid var(--line-light);border-radius:16px;padding:20px 18px 16px;transition:transform var(--dur-std) var(--ease-out),box-shadow var(--dur-std) var(--ease-out);animation:ppJobIn var(--dur-em) var(--ease-out) both;animation-delay:calc(var(--i,0)*70ms)}
 .pp-job-num{display:block;font-family:var(--display);font-size:34px;line-height:1}
 .pp-job-lab{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-orange);margin:6px 0 12px}
 .pp-job-trade{display:block;font-family:var(--condensed);font-size:20px;line-height:1.1;text-transform:uppercase}
@@ -794,6 +793,10 @@ h1.hero-title{margin:0 0 12px}
 
 /* Two hire choices, side by side. */
 .hire-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+/* When the Get-bids card is hidden (bidding off, pre-JS paint) or removed
+   (bidding off, after /api/config), the remaining Hire-someone-I-know
+   card takes the full row instead of sitting orphaned at half width. */
+.hire-choices:has(#hire-bids[hidden]),.hire-choices:has(>.hire-choice:only-child){grid-template-columns:1fr}
 .hire-choice{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:var(--paper);color:#000;border:2px solid #000;min-height:64px;padding:12px 14px;cursor:pointer;box-shadow:var(--shadow-orange)}
 .hire-choice:active{transform:translate(var(--press-dist),var(--press-dist));box-shadow:2px 2px 0 #FF5A1F}
 .hire-choice-t{font-family:var(--condensed);font-size:19px;line-height:1.05;text-transform:uppercase}
@@ -808,6 +811,9 @@ h1.hero-title{margin:0 0 12px}
 /* Demo player — tap-through / auto-playing, reaches Arrived. */
 .demo-player{background:#111;border:1px solid #2A2A2A;color:#fff;padding:16px;margin-top:4px;box-shadow:8px 8px 0 rgba(0,0,0,.55)}
 .demo-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+/* The status pill keeps its natural width on one line — squeezed beside
+   the long demo label it wrapped mid-word ("EN" / "ROUTE"). */
+.demo-top .pill{flex:none;white-space:nowrap}
 .demo-top .mono{color:#bbb}
 .demo-track{position:relative;height:44px;margin:14px 0 8px;border-bottom:2px dashed #333}
 .demo-route{position:absolute;left:0;right:0;top:21px;height:2px;background:#333}
@@ -880,7 +886,7 @@ h1.hero-title{margin:0 0 12px}
    the panel and caused an inner horizontal scrollbar in step 4: the
    8px right margin absorbs the shadow. Rows may shrink so long content
    wraps instead of forcing the card wider. */
-.receipt-card{border:2px solid #000;background:var(--paper);padding:16px;margin:16px 8px 16px 0;box-shadow:var(--shadow-2);scroll-margin-top:16px}
+.receipt-card{border:2px solid #000;background:var(--paper);padding:16px;margin:16px 8px 16px 0;scroll-margin-top:16px}
 .receipt-card h4{font-family:var(--display);font-size:20px;text-transform:uppercase;margin:0 0 8px}
 .receipt-card .rc-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #eee;font-size:15px}
 .receipt-card .rc-row span:first-child{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#666;padding-top:3px}
@@ -899,7 +905,7 @@ h1.hero-title{margin:0 0 12px}
 
 /* Small screens: tighten the hero so it still fits one viewport. */
 @media(max-width:979px){
-  .hero-grid{padding:64px 16px 12px;gap:8px}
+  .hero-grid{padding:66px 16px 4px;gap:6px}
   .hero-left{gap:8px}
   .hero-sub{display:none}
   .prompt-hint{display:none}
@@ -909,14 +915,14 @@ h1.hero-title{margin:0 0 12px}
   .demo-player{padding:8px 12px}
   .demo-track{height:28px;margin:8px 0 4px}
   .demo-dist{display:none}
-  .hero-panel{padding:18px 16px 14px}
-  h1.hero-title{margin-bottom:8px}
+  .hero-panel{padding:10px 16px 10px}
+  h1.hero-title{margin-bottom:6px}
   .hero-sub{font-size:14px;margin-bottom:8px}
-  .prompt-box{padding:12px}
+  .prompt-box{padding:10px}
   .hire-choice{min-height:56px;padding:10px 12px}
   .hire-choice-t{font-size:17px}
-  .demo-player{padding:12px}
-  .demo-track{margin:10px 0 6px}
+  .demo-player{padding:10px;margin-top:0}
+  .demo-track{margin:6px 0 4px}
 }
 @media(max-width:390px){
   .hero-title .hl-1{font-size:clamp(24px,11.5cqi,118px)}
@@ -990,9 +996,31 @@ h1.hero-title{margin:0 0 12px}
 }
 
 /* ---- Every card is a 3D card: hard offset shadow, lift on hover,
-   press-down on tap. One grouped rule so no card is missed. ---- */
+   press-down on tap — but only the surfaces you tap. Static cards
+   (history rows, receipts, stat tiles, status panels, profile and
+   passport rows) are flat: a hairline border, no shadow, no lift — a
+   shifting panel would fight its own content, and twenty lifting
+   surfaces made the whole app feel like it was moving. ---- */
 .card-3d,
 .job-row,
+.prompt-box,
+.hire-choice,
+.demo-player{
+  box-shadow:var(--shadow-2);
+  transition:transform var(--dur-card) var(--ease-out),box-shadow var(--dur-card) var(--ease-out);
+}
+.card-3d:hover,
+.job-row:hover,
+.prompt-box:hover,
+.hire-choice:hover,
+.demo-player:hover{transform:translateY(-2px);box-shadow:var(--shadow-3)}
+.card-3d:active,
+.job-row:active,
+.prompt-box:active,
+.hire-choice:active,
+.demo-player:active{transform:translate(var(--press-dist),var(--press-dist));box-shadow:var(--shadow-press)}
+/* Static surfaces: flat, no lift, no press-down. (Their own rules in
+   style.css — .pp-job, .receipt-card — were flattened alongside.) */
 .balance>div,
 .notice,
 .record,
@@ -1000,60 +1028,16 @@ h1.hero-title{margin:0 0 12px}
 .cl-step,
 .q-block,
 .warn,
-.prompt-box,
-.hire-choice,
 .receipt-card,
 .bid-demo,
-.demo-player,
 .stat,
 .visual-card,
 .pp-job,
 .trip-card,
 .profile-card,
 #loc-box{
-  box-shadow:var(--shadow-2);
-  transition:transform var(--dur-card) var(--ease-out),box-shadow var(--dur-card) var(--ease-out);
+  box-shadow:none;
 }
-.card-3d:hover,
-.job-row:hover,
-.balance>div:hover,
-.notice:hover,
-.record:hover,
-.photo:hover,
-.cl-step:hover,
-.q-block:hover,
-.warn:hover,
-.prompt-box:hover,
-.hire-choice:hover,
-.receipt-card:hover,
-.bid-demo:hover,
-.demo-player:hover,
-.stat:hover,
-.visual-card:hover,
-.pp-job:hover,
-.trip-card:hover,
-.profile-card:hover,
-#loc-box:hover{transform:translateY(-2px);box-shadow:var(--shadow-3)}
-.card-3d:active,
-.job-row:active,
-.balance>div:active,
-.notice:active,
-.record:active,
-.photo:active,
-.cl-step:active,
-.q-block:active,
-.warn:active,
-.prompt-box:active,
-.hire-choice:active,
-.receipt-card:active,
-.bid-demo:active,
-.demo-player:active,
-.stat:active,
-.visual-card:active,
-.pp-job:active,
-.trip-card:active,
-.profile-card:active,
-#loc-box:active{transform:translate(var(--press-dist),var(--press-dist));box-shadow:var(--shadow-press)}
 /* Cards that carry a shadow but no hover lift (a shifting panel would
    fight its own content): the 5 step panels, the compare slider, the
    live-location map, and the More-sheet panels. */
@@ -1092,9 +1076,7 @@ h1.hero-title{margin:0 0 12px}
 
 /* ---- Reduced motion: depth stays, movement goes. ---- */
 @media (prefers-reduced-motion:reduce){
-  .card-3d,.job-row,.balance>div,.notice,.record,.photo,.cl-step,.q-block,.warn,
-  .prompt-box,.hire-choice,.receipt-card,.bid-demo,.demo-player,.stat,
-  .visual-card,.pp-job,.trip-card,.profile-card,#loc-box{transition:none}
+  .card-3d,.job-row,.prompt-box,.hire-choice,.demo-player{transition:none}
   .step-flip,.card-pop,.pill-flip{animation:none}
 }
 

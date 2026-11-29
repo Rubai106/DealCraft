@@ -102,9 +102,9 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
     if (!year && iso < todayIso) iso = isoFromParts(y + 1, m, d);
     return iso;
   };
-  let m = wordRe('(\\d{1,2})\\s*(' + monthAlt + ')(?:\\s*,?\\s*(\\d{4}))?').exec(low);
+  let m = wordRe('(?:by\\s+)?(\\d{1,2})\\s*(' + monthAlt + ')(?:\\s*,?\\s*(\\d{4}))?').exec(low);
   if (m) push(m.index, m.index + m[0].length, dateFromParts(m[1], m[2], m[3] ? Number(m[3]) : null));
-  m = wordRe('(' + monthAlt + ')\\s*(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*,?\\s*(\\d{4}))?').exec(low);
+  m = wordRe('(?:by\\s+)?(' + monthAlt + ')\\s*(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*,?\\s*(\\d{4}))?').exec(low);
   if (m) push(m.index, m.index + m[0].length, dateFromParts(m[2], m[1], m[3] ? Number(m[3]) : null));
 
   // Weekdays: "Friday", "by Friday", "শুক্রবার" — the next occurrence
@@ -121,6 +121,7 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
 
   // Relative words and phrases.
   const rel = [
+    { re: wordRe('next\\s+week|আগামী\\s*সপ্তাহ'), days: 7 },
     { re: wordRe('(?:within\\s+)?(?:a|one)\\s+week|এক\\s*সপ্তাহের?\\s*মধ্যে'), days: 7 },
     { re: wordRe('(?:in|within)\\s+(\\d+)\\s+days?|(\\d+)\\s*দিনের?\\s*মধ্যে|(\\d+)\\s*দিনে'), days: null },
     { re: wordRe('day\\s+after\\s+tomorrow|পরশু'), days: 2 },
@@ -146,7 +147,7 @@ function deadlineCandidates(low, norm, todayIso, todayNum) {
 // default to ELECTRICIAN — trade stays null and the chat asks "Which
 // trade?" (server/src/prompt-parse.js mirrors this rule).
 const TRADE_KEYWORDS = [
-  { trade: 'ELECTRICIAN', words: ['ইলেকট্রিশিয়ান', 'ইলেকট্রিক মিস্ত্রি', 'ইলেকট্রিক মিস্ত্রী', 'electric mistri', 'electrician', 'electrical', 'rewiring', 'rewire', 'wiring', 'রিওয়্যারিং', 'ওয়্যারিং', 'switch', 'socket', 'ফ্যান', 'fan', 'সুইচ', 'light', 'bulb', 'লাইট'] },
+  { trade: 'ELECTRICIAN', words: ['ইলেকট্রিশিয়ান', 'ইলেকট্রিক মিস্ত্রি', 'ইলেকট্রিক মিস্ত্রী', 'ইলেকট্রিকের', 'ইলেকট্রিক', 'electric mistri', 'electrician', 'electrical', 'rewiring', 'rewire', 'wiring', 'রিওয়্যারিং', 'ওয়্যারিং', 'ওয়ারিং', 'বিদ্যুতের', 'বিদ্যুৎ', 'switch', 'socket', 'ফ্যান', 'fan', 'সুইচ', 'light', 'bulb', 'লাইট'] },
   { trade: 'PAINTER', words: ['পেইন্টার', 'পেইন্ট', 'রং', 'রঙ', 'painter', 'painting', 'paint'] },
   { trade: 'PLUMBER', words: ['প্লাম্বার', 'প্লাম্বিং', 'plumber', 'plumbing', 'পাইপ', 'pipe', 'ট্যাপ', 'tap', 'লিক', 'leak', 'drain', 'faucet'] },
 ];
@@ -257,7 +258,13 @@ function parsePrompt(text) {
   // out. scope is the same line minus only the recognised price and
   // deadline — the brief's scope ("2 bedroom flat rewiring") — and is
   // what the chips and the job-scope field show.
-  const description = cleanDescription(norm, [...tradeOccurrences(low, trade ? trade.word : null), price, deadline]);
+  // A trade word that is the object of "করতে" ("to do") is the sentence's
+  // action, not a redundant tag: "ঘর রং করতে হবে" keeps its "রং" in the
+  // description. Every other occurrence is masked as before.
+  const tradeSpans = tradeOccurrences(low, trade ? trade.word : null).filter(function (s) {
+    return !/^\s*করতে(?![\p{L}\p{N}])/u.test(low.slice(s.end));
+  });
+  const description = cleanDescription(norm, [...tradeSpans, price, deadline]);
   const scope = cleanDescription(norm, [price, deadline]);
 
   return {

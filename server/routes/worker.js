@@ -44,6 +44,10 @@ router.get('/api/worker/jobs', requireAuth, (req, res) => {
   // plus the worker name, so no detail fetch per row. everWorker is
   // true when this phone has ever been the worker on any job.
   const everWorker = db.prepare('SELECT COUNT(*) AS n FROM Job WHERE worker_phone = ?').get(req.user.phone).n > 0;
+  // Same confirmation flags as GET /api/jobs, so the worker's rows can
+  // say what they are waiting on too.
+  const wc = db.prepare("SELECT 1 FROM Event WHERE job_id = ? AND type = 'CONFIRMED_BY_WORKER' LIMIT 1");
+  const hc = db.prepare("SELECT 1 FROM Event WHERE job_id = ? AND type = 'CONFIRMED_BY_HIRER' LIMIT 1");
   res.json({
     jobs: jobs.map((job) => {
       const version = getCurrentVersion(job);
@@ -52,6 +56,8 @@ router.get('/api/worker/jobs', requireAuth, (req, res) => {
         price: version ? version.price : null,
         deadline: version ? version.deadline : null,
         worker_name: job.worker_name || null,
+        workerConfirmed: !!wc.get(job.id),
+        hirerConfirmed: !!hc.get(job.id),
       };
     }),
     everWorker,

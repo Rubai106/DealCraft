@@ -46,6 +46,35 @@ function check(cond, label, extra = '') {
   passed++;
   console.log('  ok — ' + label);
 }
+// Phase 6 (review fixes 2026-11-29): SKIP, not FAIL, when the environment
+// cannot run a check. Chromium-dependent assertions (the Bangla pack
+// conjuncts, the CDP browser blocks) report SKIP with a reason when no
+// Chromium binary exists, instead of throwing and stopping the suite at
+// the first missing binary. Skipped checks are counted separately and
+// reported in the final REGRESSION line; they never count as passed.
+let skipped = 0;
+function skip(label, reason = '') {
+  skipped++;
+  console.log('  SKIP — ' + label + (reason ? ' (' + reason + ')' : ''));
+}
+// One probe for every Chromium-dependent site below (same candidate list
+// the CDP blocks already used: CHROME_PATH, the Playwright cache, the
+// workspace chrome wrapper, /opt/meta-chromium/chrome). The server's
+// ResolvePack PDF falls back to PDFKit without Chromium, which breaks
+// Bangla conjuncts — so the conjunct assertions are only meaningful
+// when this is true.
+const CHROMIUM_CANDIDATES = [
+  process.env.CHROME_PATH || '',
+  path.join(os.homedir(), '.cache', 'ms-playwright', 'chromium-1248', 'chrome-linux64', 'chrome'),
+  path.join(os.homedir(), 'workspace', 'bin', 'chrome-no-sandbox.sh'),
+  '/opt/meta-chromium/chrome',
+].filter(Boolean);
+const chromiumAvailable = CHROMIUM_CANDIDATES.some((p) => { try { return fs.existsSync(p); } catch { return false; } });
+// Chromium-gated assertion: runs check() when a binary exists, else SKIP.
+function checkChromium(cond, label, extra = '') {
+  if (!chromiumAvailable) { skip(label, 'no Chromium binary — Bangla conjunct rendering unverified here'); return; }
+  check(cond, label, extra);
+}
 function canonicalStringify(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return '[' + value.map(canonicalStringify).join(',') + ']';
@@ -774,11 +803,14 @@ try {
     'Bangla job ResolvePack PDF downloads as a real non-empty PDF');
   const bnText = pdfTextFromBytes(bnPdfBuf);
   check(typeof bnText === 'string' && bnText.length > 100, 'pdftotext extracts readable text from the Bangla ResolvePack PDF');
-  check(bnText.includes('বাসার বৈদ্যুতিক রিওয়্যারিং'), 'Bangla pack: scope renders with conjuncts intact');
-  check(bnText.includes('অগ্রিম'), 'Bangla pack: milestone title renders with its conjunct intact');
-  check(bnText.includes('বাংলা কর্মী'), 'Bangla pack: Bangla worker name renders');
-  check(bnText.includes('কর্মী কিনবে, হায়ারার দেবে'), 'Bangla pack: Bangla FairScope answer renders');
-  check(/অন্তর্ভু\s?ক্ত/.test(bnText), 'Bangla pack: "অন্তর্ভুক্ত" renders (tolerating a pdftotext-inserted space inside the conjunct)');
+  // Conjuncts only render intact through the Chromium PDF path (the
+  // PDFKit fallback splits them). Without a Chromium binary these five
+  // checks SKIP instead of failing the suite (Phase 6).
+  checkChromium(bnText.includes('বাসার বৈদ্যুতিক রিওয়্যারিং'), 'Bangla pack: scope renders with conjuncts intact');
+  checkChromium(bnText.includes('অগ্রিম'), 'Bangla pack: milestone title renders with its conjunct intact');
+  checkChromium(bnText.includes('বাংলা কর্মী'), 'Bangla pack: Bangla worker name renders');
+  checkChromium(bnText.includes('কর্মী কিনবে, হায়ারার দেবে'), 'Bangla pack: Bangla FairScope answer renders');
+  checkChromium(/অন্তর্ভু\s?ক্ত/.test(bnText), 'Bangla pack: "অন্তর্ভুক্ত" renders (tolerating a pdftotext-inserted space inside the conjunct)');
 }
   const packJson = await req(`/api/jobs/${job.id}/resolvepack.json`, { headers: auth(token) });
   check(packJson.body?.versions?.length === 2 && packJson.body?.events?.length >= 10, 'ResolvePack JSON has both versions + full event history');
@@ -2006,7 +2038,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // 612 after the dotenv fix); this check runs
     // mid-suite (live count here was 526 before it), so it pins only
     // that the README states the final total, not the live count.
-    const EXPECTED_COUNT = 984; // final measured total, LABEL FIX 2026-11-28 (983 before the fix; 980 WORKER 401 FIX 2026-11-28; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
+    const EXPECTED_COUNT = 1014; // final measured total, REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
     const p1Readme = fs.readFileSync(path.resolve(ROOT_P1, 'README.md'), 'utf8');
     check(p1Readme.includes(EXPECTED_COUNT + ' assertions'), 'part 1: README shows the true assertion count (live count at this point: ' + passed + ', final suite total: ' + EXPECTED_COUNT + ')');
   }
@@ -2412,7 +2444,10 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       '/opt/meta-chromium/chrome',
     ].filter(Boolean);
     const chromeBin = chromeCandidates.find((p) => { try { return fs.existsSync(p); } catch { return false; } });
-    if (!chromeBin) throw new Error('demo CTA hit-test needs a Chromium binary (set CHROME_PATH) — none of ' + chromeCandidates.join(', ') + ' exists');
+    // Phase 6: no Chromium here — SKIP the hit-test instead of throwing
+    // and stopping the suite. The block body below runs only with a binary.
+    if (!chromeBin) skip('demo CTA hit-test: #cta-demo receives clicks at 1440px', 'no Chromium binary found (set CHROME_PATH) — ' + chromeCandidates.join(', '));
+    if (chromeBin) {
     let serverCTA = spawn(process.execPath, ['server/server.js'], {
       cwd: ROOT_CTA,
       env: { ...process.env, PORT: String(PORT_CTA), NODE_ENV: 'production', DEMO_MODE: 'true', APPLINK_MODE: 'sandbox', PUBLIC_BASE_URL: 'https://dealcraft.example.test', TRUST_PROXY: 'true' },
@@ -2489,6 +2524,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       serverCTA.kill('SIGTERM');
       await sleep(300);
     }
+    } // end if (chromeBin) — demo CTA hit-test
   }
 
   // dotenv: a repo-root .env file is honoured. The server loads dotenv
@@ -2584,6 +2620,21 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     const tvP7c = tvParse('painter, 12000, in 3 days');
     const tvP7d = tvParse('painter, 12000, within a week');
     check(tvP7c.deadline === tvAddDays(tvToday, 3) && tvP7d.deadline === tvAddDays(tvToday, 7), 'parser: "in 3 days" -> today+3, "within a week" -> today+7', JSON.stringify({ in3: tvP7c, week: tvP7d }));
+    // Review fixes (Phase 3): the four verified parser holes, one
+    // assertion each. Only these four inputs are reconstructable from
+    // the review text — the other three cannot be replayed. Canonical
+    // behaviour is guarded by tvP1 above (description "2 bedroom flat").
+    const tvP11a = tvParse('ইলেকট্রিকের কাজ, ১৮০০০ টাকা, শুক্রবারের মধ্যে');
+    check(tvP11a.trade === 'ELECTRICIAN' && tvP11a.price === 18000 && tvP11a.deadline === tvFriday, 'parser: Bangla headline "ইলেকট্রিকের কাজ, ১৮০০০ টাকা, শুক্রবারের মধ্যে" -> ELECTRICIAN / 18000 / coming Friday', JSON.stringify(tvP11a));
+    const tvP11b = tvParse('ওয়ারিং করতে হবে, ১৮০০০ টাকা');
+    const tvP11c = tvParse('বিদ্যুতের কাজ ১৮০০০ টাকা');
+    check(tvP11b.trade === 'ELECTRICIAN' && tvP11b.description === 'ওয়ারিং করতে হবে' && tvP11c.trade === 'ELECTRICIAN', 'parser: "ওয়ারিং করতে হবে" and "বিদ্যুতের কাজ" -> ELECTRICIAN (inflected Bangla forms; the exact "ওয়ারিং" spelling)', JSON.stringify({ b: tvP11b, c: tvP11c }));
+    const tvP11d = tvParse('rewire flat 18000 by 4 Dec');
+    check(tvP11d.deadline === tvDec4 && tvP11d.scope === 'rewire flat' && tvP11d.description === 'flat', 'parser: "rewire flat 18000 by 4 Dec" -> deadline Dec 4, scope "rewire flat" (no dangling "by"; description "flat" — the trade word is masked there)', JSON.stringify(tvP11d));
+    const tvP11e = tvParse('paint the flat next week 18000');
+    check(tvP11e.trade === 'PAINTER' && tvP11e.deadline === tvAddDays(tvToday, 7), 'parser: "paint the flat next week 18000" -> PAINTER / deadline today+7 (bare "next week")', JSON.stringify(tvP11e));
+    const tvP11f = tvParse('ঘর রং করতে হবে');
+    check(tvP11f.description === 'ঘর রং করতে হবে', 'parser: "ঘর রং করতে হবে" keeps "রং" in the description (it is the action, not a redundant tag)', JSON.stringify(tvP11f));
     // Client module: the same input must give the identical result.
     const tvClientSrc = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'prompt-parse.js'), 'utf8');
     const tvSandbox = { window: {} };
@@ -2622,17 +2673,24 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // Remote HEAD e4f1b62f via raw.githubusercontent (the API itself is
     // rate-limited for this shared egress IP, so SHAs are compared as
     // sha256 of the raw file bytes instead of git blob SHAs).
+    // Phase 6 (review fixes 2026-11-29): a flaky egress must not abort
+    // the suite with zero failed assertions (that killed a verification
+    // run at 656 ok / 0 failed). A fetch failure SKIPs the byte-identity
+    // check with a warning instead of throwing.
     const tvRemoteBase = 'https://raw.githubusercontent.com/Rubai106/DealCraft/e4f1b62f/';
     const tvRemoteFiles = ['caas.js', 'index.js', 'live.js', 'log.js', 'otp-rate-limit.js', 'otp-transactions.js', 'otp.js', 'sms.js', 'subscription.js'].map((f) => 'server/src/applink/' + f);
     const tvRemoteDiffs = [];
+    let tvRemoteSkipped = false;
     for (const tvF of tvRemoteFiles) {
-      const tvR = await fetch(tvRemoteBase + tvF);
-      if (!tvR.ok) throw new Error('parser: remote HEAD fetch failed for ' + tvF + ' (HTTP ' + tvR.status + ') — cannot verify byte-identity');
+      let tvR = null;
+      try { tvR = await fetch(tvRemoteBase + tvF); } catch (e) { tvRemoteSkipped = true; console.log('  WARN — applink byte-identity fetch failed for ' + tvF + ' (' + (e?.message || e) + '); skipping the check, not failing the suite'); break; }
+      if (!tvR.ok) { tvRemoteSkipped = true; console.log('  WARN — applink byte-identity fetch for ' + tvF + ' returned HTTP ' + tvR.status + '; skipping the check, not failing the suite'); break; }
       const tvRemoteText = await tvR.text();
       const tvLocalText = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', tvF), 'utf8');
       if (tvSha256(tvRemoteText) !== tvSha256(tvLocalText)) tvRemoteDiffs.push(tvF);
     }
-    check(tvRemoteDiffs.length === 0, 'parser: server/src/applink/* byte-identical to remote HEAD e4f1b62f (sha256 vs raw.githubusercontent)', 'differs: ' + tvRemoteDiffs.join(', '));
+    if (tvRemoteSkipped) skip('parser: server/src/applink/* byte-identical to remote HEAD e4f1b62f (sha256 vs raw.githubusercontent)', 'raw.githubusercontent fetch failed — byte-identity unverified this run');
+    else check(tvRemoteDiffs.length === 0, 'parser: server/src/applink/* byte-identical to remote HEAD e4f1b62f (sha256 vs raw.githubusercontent)', 'differs: ' + tvRemoteDiffs.join(', '));
     const tvPkg = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'package.json'), 'utf8'));
     check(JSON.stringify(Object.keys(tvPkg.dependencies || {}).sort()) === JSON.stringify(['dotenv', 'express', 'multer', 'pdfkit', 'puppeteer', 'qrcode']), 'parser: package.json dependencies are the 5 pinned ones + puppeteer only (puppeteer allowed by user approval 2026-11-28, FIX BRIEF P0-1 Chromium PDF)', JSON.stringify(tvPkg.dependencies));
 
@@ -3094,7 +3152,12 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
         '/opt/meta-chromium/chrome',
       ].filter(Boolean);
       const tvChromeBin = tvChromeCandidates.find((p) => { try { return fs.existsSync(p); } catch { return false; } });
-      if (!tvChromeBin) throw new Error('trim browser: no Chromium binary found (set CHROME_PATH)');
+      // Phase 6: no Chromium here — SKIP the whole browser-driven half
+      // instead of throwing and stopping the suite. The API fixtures
+      // above already ran; the finally below still stops the scratch
+      // server. The block body below runs only with a binary.
+      if (!tvChromeBin) skip('trim browser: UI, fix-ups, profile, 3D (all CDP checks)', 'no Chromium binary found (set CHROME_PATH)');
+      if (tvChromeBin) {
       const tvProfileUI = path.join(os.tmpdir(), 'dc-regression-trim');
       try { fs.rmSync(tvProfileUI, { recursive: true, force: true }); } catch { /* fresh profile is best-effort */ }
       tvChromeUI = spawn(tvChromeBin, ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage',
@@ -3209,6 +3272,14 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       await tvCdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
       await tvNav(tvBaseUI + '/');
       tvNoScroll(JSON.parse(await tvMeasure()), 'UI: landing 390x844 fits one viewport (no page scroll)');
+      // Review fixes (Phase 4): the how-it-works strip is a 2-row grid
+      // now, not a snap-scroller — all five steps visible at 390px.
+      const tvStrip390 = JSON.parse(await tvEval(`(() => { const items = [...document.querySelectorAll('#journey5 li')].map((li) => { const r = li.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right) }; }); return JSON.stringify({ items, iw: window.innerWidth }); })()`));
+      check(tvStrip390.items.length === 5 && tvStrip390.items.every((s) => s.l >= 0 && s.r <= tvStrip390.iw + 1), 'Phase 4: how-it-works strip at 390px — all 5 steps visible in the viewport (2-row grid, no snap-scroll hiding steps 4–5)', JSON.stringify(tvStrip390));
+      // Review fixes (Phase 4): the hero panel clears the fixed nav
+      // (was hero top 64px vs nav bottom 65px — a 1px overlap).
+      const tvHero390 = JSON.parse(await tvEval(`(() => { const nav = document.querySelector('header.nav'); const hero = document.querySelector('.hero-panel'); if (!nav || !hero) return JSON.stringify({ nav: -1, hero: -1 }); return JSON.stringify({ navBottom: Math.round(nav.getBoundingClientRect().bottom), heroTop: Math.round(hero.getBoundingClientRect().top) }); })()`));
+      check(tvHero390.heroTop > tvHero390.navBottom, 'Phase 4: hero panel top clears the fixed nav bottom at 390px', JSON.stringify(tvHero390));
       const tvBtns390 = JSON.parse(await tvEval(`JSON.stringify(['cta-demo','hire-direct','cta-start'].map(id => { const el = document.getElementById(id); return el ? {id, h: Math.round(el.getBoundingClientRect().height)} : {id, missing: true}; }))`));
       check(tvBtns390.every((b) => b.h >= 52), 'UI: landing 390x844 — #cta-demo, #hire-direct, #cta-start each >= 52px tall', JSON.stringify(tvBtns390));
       // --- Real click on #cta-demo at 1440px. ---
@@ -3725,6 +3796,15 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
         await sleep(600);
         const tvOffTextEn = await tvEval(`document.body.innerText || ''`);
         check(!/bid|repairer/i.test(tvOffTextEn), 'P0-2: bidding OFF — rendered landing has no bids/repairer mention in English either', tvOffTextEn.slice(0, 200));
+        // Review fixes (Phase 4): the served HTML itself carries hidden
+        // on the three bidding buttons — first paint, before any JS.
+        const tvOffRaw = await (await fetch(tvBaseOffUI + '/')).text();
+        check(tvOffRaw.includes('id="hire-bids" hidden') && tvOffRaw.includes('id="btn-bid-post" hidden') && tvOffRaw.includes('id="btn-find-work" hidden'), 'Phase 4: bidding OFF — served index.html carries hidden on all three bidding buttons (first paint)', '');
+        // Review fixes (Phase 4): with #hire-bids removed, the single
+        // "Hire someone I know" card fills the container (was 173px in
+        // a 358px container — the 2-column grid held its slot).
+        const tvOrphan = JSON.parse(await tvEval(`(() => { const c = document.getElementById('hire-direct'); const p = c ? c.parentElement : null; const cr = c ? c.getBoundingClientRect() : null; const pr = p ? p.getBoundingClientRect() : null; return JSON.stringify({ cardW: cr ? Math.round(cr.width) : -1, parentW: pr ? Math.round(pr.width) : -1 }); })()`));
+        check(tvOrphan.cardW > 0 && tvOrphan.cardW >= tvOrphan.parentW - 2, 'Phase 4: bidding OFF — the single hire card is full-width (no orphan half-width card)', JSON.stringify(tvOrphan));
       } finally {
         tvServerOffUI.kill('SIGTERM');
         await sleep(300);
@@ -3876,6 +3956,16 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       await tvOpenJob(tvUIJobId);
       const p15Det390 = JSON.parse(await tvEval(`(() => { const de = document.scrollingElement; return JSON.stringify({ docSw: de.scrollWidth, iw: window.innerWidth }); })()`));
       check(p15Det390.docSw <= p15Det390.iw + 1, 'p15: job detail at 390px — no page horizontal overflow', JSON.stringify(p15Det390));
+      // Review fixes (Phase 1): the receipt sat below the fold in a
+      // 224px scroller at 390px (only 12px visible). With the 120px
+      // bottom padding, its last row must scroll fully into view above
+      // the CALL WORKER bar.
+      await tvClickAt(`document.querySelector('#view-detail .tabs button[data-tab="s4"]')`);
+      await sleep(400);
+      await tvEval(`(() => { const s = document.getElementById('detail-scroll'); if (s) s.scrollTop = s.scrollHeight; })()`);
+      await sleep(400);
+      const tvReceipt390 = JSON.parse(await tvEval(`(() => { const s = document.getElementById('detail-scroll'); const rc = document.getElementById('receipt-card'); const bar = document.querySelector('#view-detail .fab-bar'); if (!s || !rc || !bar) return JSON.stringify({ missing: true }); const sr = s.getBoundingClientRect(); const rr = rc.getBoundingClientRect(); const br = bar.getBoundingClientRect(); return JSON.stringify({ rcBottom: Math.round(rr.bottom), scBottom: Math.round(sr.bottom), barTop: Math.round(br.top), rcH: Math.round(rr.height) }); })()`));
+      check(tvReceipt390.rcH > 0 && tvReceipt390.rcBottom <= tvReceipt390.scBottom + 1 && tvReceipt390.rcBottom <= tvReceipt390.barTop + 1, 'Phase 1: receipt at 390px — scrolled to the bottom, its last row is fully visible above the CALL WORKER bar', JSON.stringify(tvReceipt390));
       // (d)+(f) Worker page at 390px: no page horizontal overflow and
       // the passport stats grid is aligned there too.
       await tvNav(tvBaseUI + '/worker.html?lang=en&token=' + tvF5Token);
@@ -3956,6 +4046,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       check(p2bBidInfo.infoHidden === false && p2bBidInfo.infoText.includes('A bid alone is never an agreement') && p2bBidPost === true, 'P2-9: #hire-bids opens #view-bid-info ("A bid alone is never an agreement") and Continue opens the bid-post form', JSON.stringify({ infoHidden: p2bBidInfo.infoHidden, bidPostVisible: p2bBidPost }));
       // --- No uncaught page errors anywhere in the flow. ---
       check(tvPageErrors.length === 0, 'UI: no uncaught page errors anywhere in the flow', tvPageErrors.join(' | ').slice(0, 1000));
+      } // end if (tvChromeBin) — trim browser
     } finally {
       try { tvWsUI?.close(); } catch { /* already closed */ }
       try { tvChromeUI?.kill('SIGKILL'); } catch { /* already dead */ }
@@ -4252,7 +4343,78 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     check(p2Verify.status === 200 && p2Verify.body?.match === true && p2Verify.body?.jobId === p2JobId, 'P2-10: /api/verify?fp= matches the closed job (the copy-verify-link target)', JSON.stringify(p2Verify.body));
   }
 
-  console.log(`REGRESSION: PASS (${passed} assertions)`);
+  // =====================================================================
+  // Review fixes 2026-11-29 — Phases 1, 2, 4, 6. One assertion per fix
+  // (file-level where the fix is a wording/CSS rule, API/browser where
+  // it is behaviour). No existing assertion was touched; these are all
+  // additive. The browser halves live in the trim browser block above
+  // (strip, hero clearance, receipt, orphan card, first-paint hidden).
+  // =====================================================================
+  console.log('== review fixes 2026-11-29: Phases 1, 2, 4, 6 ==');
+  {
+    const rfRoot = path.resolve(import.meta.dirname, '..', '..');
+    const rfAppJs = fs.readFileSync(path.join(rfRoot, 'public', 'app.js'), 'utf8');
+    const rfIndexHtml = fs.readFileSync(path.join(rfRoot, 'public', 'index.html'), 'utf8');
+    const rfWorkerHtml = fs.readFileSync(path.join(rfRoot, 'public', 'worker.html'), 'utf8');
+    const rfStyleCss = fs.readFileSync(path.join(rfRoot, 'public', 'style.css'), 'utf8');
+    const rfUxCss = fs.readFileSync(path.join(rfRoot, 'public', 'ux-overhaul.css'), 'utf8');
+    const rfSuiteSrc = fs.readFileSync(path.join(rfRoot, 'tests', 'regression', 'run-demo.mjs'), 'utf8');
+    // Phase 1: the OTP field is cleared whenever a new code is requested
+    // (login submit success), not only on resend.
+    check(rfAppJs.includes("if(oc0)oc0.value=''; otpAuto=false;"), 'Phase 1: requesting a new OTP clears the OTP field (no stale code kept in the input)', '');
+    // Phase 1: the verify submit has an in-flight guard — the 6-digit
+    // auto-submit double-fire whose second verify 401s and leaves the
+    // wrong-code banner visible after the successful navigation.
+    check(rfAppJs.includes('var otpVerifyBusy=false;') && rfAppJs.includes('if(otpVerifyBusy)return; otpVerifyBusy=true;') && rfAppJs.includes('}finally{otpVerifyBusy=false;}'), 'Phase 1: OTP verify submit is guarded by otpVerifyBusy (no double-fire)', '');
+    // Phase 1: the money bar snaps to its final value — no tween on the
+    // authoritative totals (a mid-tween frame once read ৳15,173).
+    check(!rfAppJs.includes("tweenNum($('bal-agreed'") && !rfAppJs.includes("tweenNum($('bal-paid'") && !rfAppJs.includes("tweenNum($('bal-rem'"), 'Phase 1: the money bar does not tween bal-agreed / bal-paid / bal-rem', '');
+    // Phase 1: the receipt is reachable — #detail-scroll carries 120px
+    // bottom padding (the wrapped CALL WORKER bar measures 119px).
+    check(rfUxCss.includes('#view-detail #detail-scroll') && rfUxCss.includes('padding-bottom: 120px;'), 'Phase 1: #detail-scroll has 120px bottom padding so the receipt clears the fab-bar', '');
+    // Phase 1: a stale dc_pending_demo falls through to view-jobs
+    // instead of stranding the user on a failed openJob.
+    check(rfAppJs.includes("showView('view-jobs'); loadJobs();"), 'Phase 1: stale dc_pending_demo falls through to view-jobs on openJob failure', '');
+    // Phase 2: the demo is honestly labelled in BOTH the served HTML
+    // and the i18n dict (the old "LIVE DEMO" survived in the raw HTML).
+    check(rfIndexHtml.includes('SIMULATED PRODUCT PREVIEW · DHAKA') && !rfIndexHtml.includes('LIVE DEMO') && rfAppJs.includes('SIMULATED PRODUCT PREVIEW · DHAKA') && !rfAppJs.includes('LIVE DEMO'), 'Phase 2: demo label is "SIMULATED PRODUCT PREVIEW · DHAKA" in index.html and app.js, no "LIVE DEMO" anywhere', '');
+    // Phase 2: step labels — "Optional location" / "Record payment".
+    check(rfAppJs.includes('3 · Optional location') && rfAppJs.includes('4 · Record payment'), 'Phase 2: step labels read "3 · Optional location" and "4 · Record payment"', '');
+    // Phase 2: the My Jobs filter button says what it is waiting on.
+    check(rfAppJs.includes('Awaiting confirmation'), 'Phase 2: My Jobs filter button reads "Awaiting confirmation"', '');
+    // Phase 2: ResolvePack action label.
+    check(rfAppJs.includes('Download dispute record (PDF)'), 'Phase 2: ResolvePack action reads "Download dispute record (PDF)"', '');
+    // Phase 2: FairScope skip wording.
+    check(rfAppJs.includes('Not included in this job'), 'Phase 2: FairScope skip button reads "Not included in this job"', '');
+    // Phase 2: the worker page is sentence case — no uppercase headings.
+    check(!rfWorkerHtml.includes('text-transform:uppercase'), 'Phase 2: worker.html has no text-transform:uppercase on its headings', '');
+    // Phase 2: the PayProof non-verification disclaimer and the
+    // Banglalink note beside the phone field.
+    check(rfAppJs.includes('This records what both sides say happened') && rfIndexHtml.includes('Use a Banglalink number'), 'Phase 2: PayProof disclaimer + Banglalink note are present', '');
+    // Phase 2: list rows carry per-side confirmation flags so the row
+    // pill can say what it is waiting on (API half; the pill text is
+    // rendered from these flags in jobRowHtml).
+    const rfJobs = await req('/api/jobs', { headers: auth(token) });
+    check(rfJobs.status === 200 && Array.isArray(rfJobs.body?.jobs) && rfJobs.body.jobs.length > 0 && rfJobs.body.jobs.every((j) => typeof j.workerConfirmed === 'boolean' && typeof j.hirerConfirmed === 'boolean') && rfJobs.body.jobs.some((j) => j.workerConfirmed && j.hirerConfirmed), 'Phase 2: GET /api/jobs rows carry boolean workerConfirmed/hirerConfirmed (at least one job fully confirmed)', 'jobs ' + (rfJobs.body?.jobs?.length ?? '?'));
+    // Phase 4: the how-it-works strip is a 2-row grid at <=560px.
+    check(rfUxCss.includes('grid-template-columns: repeat(3, 1fr);'), 'Phase 4: #journey5 is a 3-column grid (no snap-scroller) at <=560px', '');
+    // Phase 4: the hero clears the fixed nav (66px padding vs 65px nav).
+    check(rfStyleCss.includes('.hero-grid{padding:66px 16px 4px;gap:6px}'), 'Phase 4: .hero-grid padding-top is 66px (clears the 65px nav bottom)', '');
+    // Phase 4: the single hire card goes full-width when bidding is off.
+    check(rfStyleCss.includes('.hire-choices:has(#hire-bids[hidden])'), 'Phase 4: .hire-choices:has(#hire-bids[hidden]) collapses to one column (no orphan half-width card)', '');
+    // Phase 4: the ON path un-hides the pre-hidden bidding buttons.
+    check(rfAppJs.includes("['hire-bids','btn-bid-post','btn-find-work'].forEach(function(id){var el=$(id);if(el)el.hidden=false;});"), 'Phase 4: applyBiddingVisibility un-hides the three bidding buttons when bidding is ON', '');
+    // Phase 4: static cards/tables are flat — no hover lift; the
+    // interactive job rows keep theirs.
+    check(!rfStyleCss.includes('.receipt-card:hover') && !rfStyleCss.includes('.record:hover') && !rfStyleCss.includes('.stat:hover') && rfStyleCss.includes('.job-row:hover'), 'Phase 4: static cards have no hover lift (.receipt-card/.record/.stat flat; .job-row keeps it)', '');
+    // Phase 6: the SKIP helper + Chromium-gated assertion exist.
+    check(rfSuiteSrc.includes('function skip(') && rfSuiteSrc.includes('function checkChromium('), 'Phase 6: skip() and checkChromium() helpers exist in the suite', '');
+    // Phase 6: the applink byte-identity fetch skips (warns) instead of
+    // aborting the suite when egress flakes.
+    check(rfSuiteSrc.includes('tvRemoteSkipped'), 'Phase 6: the raw.githubusercontent applink fetch failure path skips instead of throwing', '');
+  }
+
+  console.log(`REGRESSION: PASS (${passed} assertions${skipped ? `, ${skipped} skipped` : ''})`);
   code = 0;
 } catch (e) {
   console.error('REGRESSION: FAIL —', e.message);

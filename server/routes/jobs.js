@@ -139,7 +139,12 @@ router.post('/api/jobs', requireAuth, async (req, res) => {
 router.get('/api/jobs', requireAuth, (req, res) => {
   const jobs = db.prepare('SELECT * FROM Job WHERE hirer_id = ? ORDER BY created_at DESC').all(req.user.id);
   // List rows carry the current version's price/deadline and the worker
-  // name, so the client never needs a detail fetch per row.
+  // name, so the client never needs a detail fetch per row. They also
+  // carry per-side confirmation flags, so the row can say what it is
+  // waiting on ("Waiting for worker confirmation") instead of a bare
+  // "Pending" — derived from the CONFIRMED_BY_* events, nothing new.
+  const wc = db.prepare("SELECT 1 FROM Event WHERE job_id = ? AND type = 'CONFIRMED_BY_WORKER' LIMIT 1");
+  const hc = db.prepare("SELECT 1 FROM Event WHERE job_id = ? AND type = 'CONFIRMED_BY_HIRER' LIMIT 1");
   res.json({
     jobs: jobs.map((job) => {
       const version = getCurrentVersion(job);
@@ -148,6 +153,8 @@ router.get('/api/jobs', requireAuth, (req, res) => {
         price: version ? version.price : null,
         deadline: version ? version.deadline : null,
         worker_name: job.worker_name || null,
+        workerConfirmed: !!wc.get(job.id),
+        hirerConfirmed: !!hc.get(job.id),
       };
     }),
   });

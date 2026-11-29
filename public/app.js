@@ -43,6 +43,7 @@ var I18N={
 'app.lede':{bn:'ফোন নম্বর দিয়ে লগইন করুন। OTP আসবে SMS-এ।',en:'Log in with your phone number. The OTP arrives by SMS.'},
 'login.title':{bn:'লগইন — ফোন + OTP',en:'Log in — phone + OTP'},'login.sub':{bn:'হায়ারার হিসেবে লগইন করুন।',en:'Log in as a hirer.'},
 'login.phone':{bn:'ফোন নম্বর',en:'Phone number'},'login.name':{bn:'আপনার নাম (ঐচ্ছিক)',en:'Your name (optional)'},
+'login.banglalinkNote':{bn:'SMS যাচাই কোড পেতে Banglalink নম্বর ব্যবহার করুন। অন্য অপারেটরে OTP এখনো চালু হয়নি।',en:'Use a Banglalink number to receive the SMS verification code. Other operators are not supported for OTP yet.'},
 'login.send':{bn:'OTP পাঠান',en:'Send OTP'},'login.otp':{bn:'OTP কোড',en:'OTP code'},'login.verify':{bn:'যাচাই করুন ও লগইন করুন',en:'Verify & log in'},'login.back':{bn:'ফিরে যান',en:'Back'},
 'jobs.title':{bn:'আমার কাজ',en:'My jobs'},'jobs.logout':{bn:'লগ আউট',en:'Log out'},'jobs.new':{bn:'+ নতুন কাজ — FairScope',en:'+ New job — FairScope'},'jobs.refresh':{bn:'তালিকা আপডেট করুন',en:'Refresh list'},'jobs.empty':{bn:'এখনো কোনো কাজ নেই। নিচে + নতুন কাজ চাপ দিয়ে প্রথম রেকর্ড শুরু করুন।',en:'No jobs yet. Tap + New job below to start your first record.'},
 'new.s1':{bn:'১ · ব্যবসা',en:'1 · Trade'},'new.s2':{bn:'২ · ফেয়ারস্কোপ',en:'2 · FairScope'},'new.s3':{bn:'৩ · দাম ও তারিখ',en:'3 · Price & dates'},'new.s4':{bn:'৪ · পর্যালোচনা',en:'4 · Review'},
@@ -52,6 +53,9 @@ var I18N={
 'new.fsHint':{bn:'প্রতিটি প্রশ্নের উত্তর দিন। যা ঠিক হয়নি, তা আলাদা করে দেখাবে।',en:'Answer every question. “Not decided” stays visible as a missing term.'},
 'new.price':{bn:'সম্মত দাম (৳)',en:'Agreed price (৳)'},'new.deadline':{bn:'শেষ তারিখ',en:'Deadline'},'new.scope':{bn:'কাজের বিবরণ',en:'Scope — work description'},
 'new.milestones':{bn:'মাইলস্টোন — ধাপ (ঐচ্ছিক)',en:'Milestones — steps (optional)'},'new.addMs':{bn:'+ মাইলস্টোন যোগ করুন',en:'+ Add milestone'},'new.review':{bn:'রেকর্ড দেখুন',en:'Review record'},
+'new.reviewLine':{bn:'ওয়ার্কারকে পাঠানোর আগে চুক্তিটি দেখে নিন।',en:'Review the agreement before sending it to the worker.'},
+'new.agreedTerms':{bn:'যা ঠিক হয়েছে',en:'Agreed scope'},
+'new.notIncluded':{bn:'যা এই কাজে নেই',en:'Not included'},
 'new.create':{bn:'কাজ তৈরি করুন ও ওয়ার্কারকে পাঠান',en:'Create job & send to worker'},
 'warn.title':{bn:'ঠিক হয়নি এমন শর্ত',en:'Missing terms — not decided'},'warn.text':{bn:'এখনো ঠিক হয়নি। প্রতিটি শর্তের উত্তর দিন, অথবা সেই শর্তটি আলাদাভাবে বাদ দিন — সব একসাথে নয়।',en:'Still undecided. Answer each one, or skip that one term explicitly — never in bulk.'},
 'warn.resolve':{bn:'এখনই ঠিক করুন',en:'Resolve now'},
@@ -84,7 +88,7 @@ var I18N={
 'detail.closeHow':{bn:'ওয়ার্কার তার পাতায় “কাজ শেষ” চাপলে একটি কোড পান — সেই কোড এখানে লিখুন। কোড না থাকলে “একা বন্ধ করুন” বেছে নিন (শুধু হায়ারার)।',en:'The worker taps “Confirm close” on their page and gets a code — enter it here. Without the code, choose “Close alone” (hirer-only).'},
 'detail.closeOtp':{bn:'ওয়ার্কারের বন্ধের কোড',en:'Worker close code'},
 'detail.closeAnyway':{bn:'একা বন্ধ করুন — ওয়ার্কারের কোড ছাড়া (শুধু হায়ারার)',en:'Close alone — without the worker\u2019s code (hirer-only)'},
-'detail.closeBtn':{bn:'কাজ বন্ধ করুন — সম্পূর্ণ হয়েছে নিশ্চিত করুন',en:'Close job — confirm completion'},'detail.pack':{bn:'ResolvePack ডাউনলোড (PDF)',en:'Download ResolvePack (PDF)'},
+'detail.closeBtn':{bn:'কাজ বন্ধ করুন — সম্পূর্ণ হয়েছে নিশ্চিত করুন',en:'Close job — confirm completion'},'detail.pack':{bn:'বিরোধের রেকর্ড ডাউনলোড (PDF)',en:'Download dispute record (PDF)'},
 'detail.protectionTitle':{bn:'দাম সুরক্ষা — Price protection',en:'Price protection'},
 'detail.protectionNone':{bn:'দাম বদলায়নি — প্রথমে যা ঠিক হয়েছিল, এখনো তাই।',en:'Price unchanged — what was first agreed is still the price.'},
 'detail.evidenceTitle':{bn:'প্রমাণের প্যাক — ResolvePack ও যাচাই',en:'Evidence pack — ResolvePack + verify'},
@@ -101,6 +105,7 @@ var I18N={
 'change.text':{bn:'দাম বা সময় বদলাতে হলে লিখিত প্রস্তাব দিন। ওয়ার্কার মানলে তবেই নতুন সংস্করণ (V2) হয়।',en:'To change price or time, send a written proposal. It becomes a new version (V2) only if the worker accepts.'},
 'change.delta':{bn:'দামের পরিবর্তন (৳, যেমন +2000 বা -1000)',en:'Price change (৳, e.g. +2000 or -1000)'},'change.deadline':{bn:'নতুন শেষ তারিখ (ঐচ্ছিক)',en:'New deadline (optional)'},'change.reason':{bn:'কারণ',en:'Reason'},'change.send':{bn:'ওয়ার্কারকে প্রস্তাব পাঠান',en:'Send proposal to worker'},
 'pay.title':{bn:'পেমেন্ট রেকর্ড — PayProof',en:'Record a payment — PayProof'},'pay.text':{bn:'টাকা দিলে এখানে লিখুন। ওয়ার্কার “পেয়েছি” বললে তবেই স্বীকৃত হয়।',en:'Write it here when you pay. It counts as acknowledged only when the worker says “Received”.'},
+'pay.disclaimer':{bn:'এটি দুই পক্ষের কথা রেকর্ড করে। এটি ব্যাংক, বিকাশ বা নগদ লেনদেন যাচাই করে না।',en:'This records what both sides say happened. It does not verify a bank, bKash or Nagad transfer.'},
 'pay.amount':{bn:'টাকার পরিমাণ (৳)',en:'Amount (৳)'},'pay.method':{bn:'মাধ্যম',en:'Method'},'pay.date':{bn:'তারিখ',en:'Date'},'pay.record':{bn:'পেমেন্ট রেকর্ড করুন',en:'Record payment'},
 'miles.title':{bn:'মাইলস্টোন',en:'Milestones'},
 'dispute.title':{bn:'বিরোধ',en:'Dispute'},'dispute.cat':{bn:'বিভাগ',en:'Category'},'dispute.text':{bn:'আপনার বক্তব্য',en:'Your statement'},'dispute.open':{bn:'Dispute খুলুন',en:'Open dispute'},
@@ -117,7 +122,7 @@ var I18N={
 'loc.arrived':{bn:'পৌঁছেছে',en:'Arrived on site'},
 'loc.onSite':{bn:'কাজের জায়গায় আছে',en:'On site'},
 'loc.paused':{bn:'বিরতি',en:'Paused'},
-'loc.away':{bn:'সরলরেখা দূরত্ব',en:'straight-line distance'},'loc.eta':{bn:'পৌঁছাতে',en:'ETA'},
+'loc.away':{bn:'আনুমানিক সরলরেখা দূরত্ব',en:'approximate straight-line distance'},'loc.eta':{bn:'পৌঁছাতে (আনুমানিক)',en:'ETA (estimate)'},
 'site.title':{bn:'কাজের জায়গা (ঐচ্ছিক)',en:'Job site (optional)'},
 'site.hint':{bn:'ম্যাপে ট্যাপ করে পিন বসান, অথবা আপনার বর্তমান লোকেশন ব্যবহার করুন।',en:'Tap the map to drop a pin, or use your current location.'},
 'site.address':{bn:'ঠিকানা',en:'Address'},
@@ -171,6 +176,7 @@ var I18N={
 'trade.plumber':{bn:'প্লাম্বার',en:'PLUMBER'},
 'card.ghostVer':{bn:'V1 · বাতিল',en:'V1 · SUPERSEDED'},
 'card.fp':{bn:'SHA-256 ফিঙ্গারপ্রিন্ট',en:'SHA-256 FINGERPRINT'},
+'card.illustrative':{bn:'উদাহরণমূলক রেকর্ড',en:'Illustrative record'},
 'card.mainVer':{bn:'V2 · চালু',en:'V2 · ACTIVE'},
 'card.foot':{bn:'V1 অক্ষত আছে · OTP-তে নিশ্চিত',en:'V1 KEPT INTACT · OTP-CONFIRMED'},
 'chip.pay':{bn:'৳5,000 পেয়েছি — ওয়ার্কার · PayProof',en:'৳5,000 received — Worker · PayProof'},
@@ -237,10 +243,10 @@ var I18N={
 'hire.bidsS':{bn:'মিস্ত্রি খুঁজুন — সবচেয়ে কম দাম আগে',en:'Find a repairer — cheapest first'},
 'j5s1':{bn:'কাজ বলুন',en:'Say the job'},
 'j5s2':{bn:'দুজনে নিশ্চিত করুন',en:'Both confirm'},
-'j5s3':{bn:'লাইভ লোকেশন',en:'Live location'},
-'j5s4':{bn:'এক ট্যাপে টাকা',en:'One tap paid'},
+'j5s3':{bn:'ঐচ্ছিক লোকেশন',en:'Optional location'},
+'j5s4':{bn:'পেমেন্ট রেকর্ড',en:'Record payment'},
 'j5s5':{bn:'শেষ',en:'Done'},
-'demo.liveTag':{bn:'নমুনা ডেমো · ঢাকা',en:'SIMULATED DEMO · DHAKA'},
+'demo.liveTag':{bn:'সিমুলেটেড প্রিভিউ · ঢাকা',en:'SIMULATED PRODUCT PREVIEW · DHAKA'},
 'demo.play':{bn:'▶ চালান',en:'▶ Play'},
 'demo.pause':{bn:'⏸ থামান',en:'⏸ Pause'},
 'demo.next':{bn:'পরের ধাপ →',en:'Next step →'},
@@ -248,8 +254,8 @@ var I18N={
 'otp.free':{bn:'যাচাইকরণ ফ্রি — এই কোডের জন্য কোনো চার্জ নেই।',en:'Verification is free — no charge for this code.'},
 'step.s1':{bn:'১ · রেকর্ড',en:'1 · Record'},
 'step.s2':{bn:'২ · নিশ্চিতকরণ',en:'2 · Confirm'},
-'step.s3':{bn:'৩ · পথে',en:'3 · On the way'},
-'step.s4':{bn:'৪ · পেমেন্ট',en:'4 · Payment'},
+'step.s3':{bn:'৩ · ঐচ্ছিক লোকেশন',en:'3 · Optional location'},
+'step.s4':{bn:'৪ · পেমেন্ট রেকর্ড',en:'4 · Record payment'},
 'step.s5':{bn:'৫ · শেষ',en:'5 · Done'},
 'step.s2note':{bn:'দুই পক্ষ OTP দিয়ে নিশ্চিত করেন। দুজনে নিশ্চিত করলেই রেকর্ড ACTIVE হয় — আর তখনই একবার ৳১০ রেকর্ড ফি নেওয়া হয়।',en:'Both sides confirm by OTP. Only after both confirm is the record ACTIVE — and only then is the one ৳10 record fee charged.'},
 'trip.share':{bn:'লাইভ ট্রিপ শেয়ার করুন ↗',en:'Share live trip ↗'},
@@ -299,7 +305,12 @@ var I18N={
 'jobs.retry':{bn:'আবার চেষ্টা করুন',en:'Retry'},
 'jobs.workerErr':{bn:'আপনার কাজের তালিকা আনা যায়নি — নেট দেখে Refresh চাপুন।',en:'Could not load jobs you worked — check connection, then tap Refresh.'},
 'jobs.fAll':{bn:'সব',en:'All'},
-'jobs.fWaiting':{bn:'অপেক্ষায়',en:'Waiting'},
+'jobs.fWaiting':{bn:'নিশ্চিতকরণের অপেক্ষায়',en:'Awaiting confirmation'},
+'jobs.waitWorker':{bn:'ওয়ার্কারের নিশ্চিতকরণের অপেক্ষায়',en:'Waiting for worker confirmation'},
+'jobs.waitHirer':{bn:'হায়ারারের নিশ্চিতকরণের অপেক্ষায়',en:'Waiting for hirer confirmation'},
+'jobs.activeWork':{bn:'চালু — কাজ চলছে',en:'Active — work in progress'},
+'jobs.completedSaved':{bn:'সম্পূর্ণ — রেকর্ড সংরক্ষিত',en:'Completed — record saved'},
+'jobs.disputedNeed':{bn:'বিরোধ — উত্তরের প্রয়োজন',en:'Disputed — response needed'},
 'jobs.fActive':{bn:'চালু',en:'Active'},
 'jobs.fDone':{bn:'শেষ',en:'Done'},
 'new.workerLabel':{bn:'ওয়ার্কার',en:'Worker'},
@@ -307,6 +318,7 @@ var I18N={
 'prompt.siteToggle':{bn:'কাজের জায়গা যোগ করুন (ঐচ্ছিক)',en:'Add job site (optional)'},
 'prompt.msToggle':{bn:'মাইলস্টোন যোগ করুন (ঐচ্ছিক)',en:'Add milestones (optional)'},
 'prompt.parseFail':{bn:'লাইনটি পড়া যায়নি — নিচের প্রশ্নগুলোর উত্তর দিন।',en:'Could not read the job line — answer the questions below.'},
+'prompt.foundCheck':{bn:'আমরা এটাই পেয়েছি — এগিয়ে যাওয়ার আগে যাচাই করে নিন।',en:'We found this — check the details before continuing.'},
 'draft.restored':{bn:'অসমাপ্ত কাজটি আবার শুরু হচ্ছে।',en:'Continuing your unfinished job.'},
 'site.nomap2':{bn:'ম্যাপ আসেনি — ঠিকানাটা লিখে দিন।',en:'Map did not load — type the address instead.'},
 'detail.nextConfirm':{bn:'পরের ধাপ: নিশ্চিতকরণ →',en:'Next: Confirm →'},
@@ -343,6 +355,11 @@ var I18N={
 'receipt.worker':{bn:'ওয়ার্কার',en:'Worker'},
 'trip.copiedNote':{bn:'লাইভ ট্রিপ লিংক কপি হয়েছে — এই লিংক যার কাছে আছে, সে শুধু এই ট্রিপের লোকেশন দেখতে পাবে, ফোন নম্বর নয়।',en:'Live trip link copied — anyone with this link sees only this trip’s location, no phone number.'},
 'more.navChange':{bn:'বদল',en:'Change'},
+'more.changeDesc':{bn:'দাম বা পরিধির প্রস্তাব দেখুন।',en:'Review a price or scope proposal.'},
+'more.disputeDesc':{bn:'দুই পক্ষের বক্তব্য একসাথে রাখুন।',en:'Keep both sides’ statements together.'},
+'more.passportDesc':{bn:'কোন সম্পন্ন কাজ দেখাবেন, তা বেছে নিন।',en:'Choose which completed jobs to show.'},
+'more.billingDesc':{bn:'শুধু হায়ারারের চার্জ ও সাবস্ক্রিপশন।',en:'Hirer charges and subscription only.'},
+'more.noResolution':{bn:'এখনো পারস্পরিক সমাধান হয়নি। দুই পক্ষের বক্তব্যই রেকর্ডে আছে। কে সঠিক, তা DealCraft ঠিক করে না।',en:'No mutual resolution yet. Both sides’ statements remain on the record. DealCraft does not decide who is right.'},
 'more.navDispute':{bn:'সমস্যা',en:'Dispute'},
 'more.navPassport':{bn:'পাসপোর্ট',en:'Passport'},
 'more.navBilling':{bn:'বিল',en:'Billing'},
@@ -948,11 +965,26 @@ function renderNewSummary(){
  var price=($('job-price')||{}).value||'';
  var dl=($('job-deadline')||{}).value||'';
  var sc=($('job-scope')||{}).value||'';
- box.innerHTML='<h3>'+esc(tradeLabel(draft.trade))+' — '+(lang==='bn'?'এক পাতার কাজের রেকর্ড':'One-page work record')+'</h3><table>'+
+ var lists=summaryTermLists(), agreed=lists.agreed, notIn=lists.notIn;
+ box.innerHTML='<p class="small">'+esc(t('new.reviewLine'))+'</p><h3>'+esc(tradeLabel(draft.trade))+' — '+(lang==='bn'?'এক পাতার কাজের রেকর্ড':'One-page work record')+'</h3><table>'+
   '<tr><th>'+esc(t('new.workerLabel'))+'</th><td>'+esc((w||'—')+' · '+(ph||'—'))+'</td></tr>'+
   '<tr><th>'+esc(t('new.price'))+'</th><td>'+esc(price?taka(Number(price)):'—')+'</td></tr>'+
   '<tr><th>'+esc(t('new.deadline'))+'</th><td>'+esc(dl?fmtDate(dl):'—')+'</td></tr>'+
-  '<tr><th>'+esc(t('new.scope'))+'</th><td>'+esc(sc||'—')+'</td></tr></table>';
+  '<tr><th>'+esc(t('new.scope'))+'</th><td>'+esc(sc||'—')+'</td></tr>'+
+  '<tr><th>'+esc(t('new.agreedTerms'))+'</th><td>'+(agreed.length?esc(agreed.join('; ')):'—')+'</td></tr>'+
+  '<tr><th>'+esc(t('new.notIncluded'))+'</th><td>'+(notIn.length?esc(notIn.join('; ')):'—')+'</td></tr></table>';
+}
+/* The review summary splits FairScope into what was agreed and what was
+   explicitly left out, so the hirer sees the exclusion before creating. */
+function summaryTermLists(){
+ var agreed=[], notIn=[];
+ var qs=FAIRSCOPE[draft.trade]||[];
+ qs.forEach(function(q,i){
+  var a=draft.answers?draft.answers[i]:null;
+  if(a==='Not decided'||(draft.skipped||[]).indexOf(q.q.en)>=0){notIn.push(fsQuestionLabel(q.q.en,draft.trade));}
+  else if(a!=null){agreed.push(fsQuestionLabel(q.q.en,draft.trade)+' — '+fsAnswerLabel(q.q.en,a,draft.trade));}
+ });
+ return {agreed:agreed,notIn:notIn};
 }
 /* N2: reveal #new-details only once the prompt questions are done AND
    every FairScope question is answered. Returns nothing; renderFairScope
@@ -980,7 +1012,7 @@ function renderFairScope(){
  var optsEn=q.opts.en, optsLoc=q.opts[lang]||q.opts.en;
  var btns=optsEn.map(function(o,oi){return '<button type="button" data-v="'+esc(o)+'">'+esc(optsLoc[oi])+'</button>';}).join('');
  box.innerHTML='<div class="q-block"><div class="q">'+esc(q.q[lang]||q.q.en)+'</div><div class="opt-row">'+btns+'</div>'
-  +'<div class="btn-row"><button type="button" class="btn btn-dark-ghost btn-sm" data-skip-q="'+i+'">'+(lang==='bn'?'এই শর্তটি বাদ দিন':'Skip this term')+'</button></div></div>';
+  +'<div class="btn-row"><button type="button" class="btn btn-dark-ghost btn-sm" data-skip-q="'+i+'">'+(lang==='bn'?'এই কাজে অন্তর্ভুক্ত নয়':'Not included in this job')+'</button></div></div>';
  box.querySelectorAll('button[data-v]').forEach(function(b){b.addEventListener('click',function(){
   draft.answers[i]=b.getAttribute('data-v');
   draft.skipped=draft.skipped.filter(function(x){return x!==q.q.en;});
@@ -993,7 +1025,7 @@ function renderFairScope(){
  return false;
 }
 /* Three states, never bulk auto-skip: a missing term is UNRESOLVED until
-   the hirer answers it or taps "Skip this term" on that one term. The
+   the hirer answers it or taps "Not included in this job" on that one term. The
    server refuses creation while any term is unresolved. */
 function updateMissingWarn(){
  var miss=missingTerms(); var w=$('missing-warn'); if(!w)return;
@@ -1006,7 +1038,7 @@ function updateMissingWarn(){
   var skipped=draft.skipped.indexOf(m)>=0;
   return '<li><span>'+esc(fsQuestionLabel(m,null))+'</span> '+(skipped
    ?'<span class="pill pill-orange">'+esc(t('detail.skippedPill'))+'</span>'
-   :'<button type="button" class="btn btn-dark-ghost btn-sm" data-skip-term="'+esc(m)+'">'+(lang==='bn'?'এই শর্তটি বাদ দিন':'Skip this term')+'</button>')+'</li>';
+   :'<button type="button" class="btn btn-dark-ghost btn-sm" data-skip-term="'+esc(m)+'">'+(lang==='bn'?'এই কাজে অন্তর্ভুক্ত নয়':'Not included in this job')+'</button>')+'</li>';
  }).join('');
  if(ul)ul.querySelectorAll('[data-skip-term]').forEach(function(b){b.addEventListener('click',function(){
   var term=b.getAttribute('data-skip-term');
@@ -1249,14 +1281,22 @@ function locStartPolling(){
    contains no bids/repairer entry point and no user-facing mention.
    The flag is never hardcoded here — /api/config serves it. If the
    config cannot be read, bidding stays off (safe default = flag
-   default). When on, the static markup is left exactly as served. */
+   default). When on, the static markup is left exactly as served.
+   First paint: the three bidding buttons carry `hidden` in the served
+   HTML, so no Get-bids card flashes before /api/config answers. The
+   ON path below un-hides them; the OFF path removes them as before. */
 var BIDDING_ON=false;
 async function loadConfig(){
   try{var r=await api('/api/config');BIDDING_ON=!!(r&&r.biddingEnabled);}catch(e){BIDDING_ON=false;}
   applyBiddingVisibility();
 }
 function applyBiddingVisibility(){
-  if(BIDDING_ON)return;
+  if(BIDDING_ON){
+    /* Reveal the pre-hidden bidding entry points (served with `hidden`
+       so the first paint never flashes them when the flag is off). */
+    ['hire-bids','btn-bid-post','btn-find-work'].forEach(function(id){var el=$(id);if(el)el.hidden=false;});
+    return;
+  }
   var navFind=document.querySelector('.nav-links a[href="#find"]');
   if(navFind)navFind.remove();
   var sec=$('find'); if(sec)sec.remove();
@@ -1282,6 +1322,9 @@ function initAuth(){
   loginPhone=normalizeLoginPhone(rawPhone);
   if(!/^01[3-9]\d{8}$/.test(loginPhone)){showErr(t('login.phoneErr'));return;}
   try{var r=await api('/api/auth/request-otp',{method:'POST',body:JSON.stringify({phone:loginPhone,name:name||undefined})});
+   /* A new code means a clean field: never carry the previous login's
+      code into the next OTP step. */
+   var oc0=$('otp-code'); if(oc0)oc0.value=''; otpAuto=false;
    $('form-login').hidden=true; $('form-otp').hidden=false;
    /* P0-3: the code is never rendered in the UI — it arrives by SMS.
       (Responses carry it only when the server runs with TEST_MODE=true
@@ -1296,13 +1339,25 @@ function initAuth(){
   }
  });
  var fo=$('form-otp');
+ var otpVerifyBusy=false;
  if(fo)fo.addEventListener('submit',async function(ev){ev.preventDefault();clearErr();
+  /* In-flight guard: the 6-digit auto-submit can double-fire while a
+     verify is in flight; the OTP is single-use, so the second verify
+     401s and its "wrong code" banner outlived the successful navigation. */
+  if(otpVerifyBusy)return; otpVerifyBusy=true;
   var code=$('otp-code').value.trim();
   try{var r=await api('/api/auth/verify-otp',{method:'POST',body:JSON.stringify({phone:loginPhone,code:code})});
    if(r&&r.token){token=r.token;localStorage.setItem('dc_token',token);}
    if(r&&r.user){user=r.user;localStorage.setItem('dc_user',JSON.stringify(user));}
+   var codeEl=$('otp-code'); if(codeEl)codeEl.value=''; otpAuto=false;
    var pend=null; try{pend=localStorage.getItem('dc_pending_demo');localStorage.removeItem('dc_pending_demo');}catch(e){}
-   if(pend){openJob(pend);return;}
+   if(pend){
+    /* A stale demo id (demo reset since it was stored) makes openJob
+       fail without navigating; fall through to the job list instead
+       of stranding the user on the login view. */
+    await openJob(pend);
+    if(!$('view-detail')||$('view-detail').hidden){clearErr();showView('view-jobs');loadJobs();}
+    return;}
    var hire=null; try{hire=localStorage.getItem('dc_pending_hire');localStorage.removeItem('dc_pending_hire');}catch(e){}
    if(hire){startHire(hire);return;}
    showView('view-jobs'); loadJobs();
@@ -1311,7 +1366,7 @@ function initAuth(){
    else if(e.status===401)showErr(t('login.wrongCode'));
    else if(e.status===429)showErr(t('login.tooMany'));
    else showErr(networkMsg());
-  }
+  }finally{otpVerifyBusy=false;}
  });
  /* G3: digits only, auto-submit the code form at 6 digits (paste works
     through the same input listener). */
@@ -1390,7 +1445,17 @@ function jobRowHtml(j){
  var meta=[ver,statusLabel(status)];
  if(price!=null&&price!=='')meta.push(taka(price));
  if(dl)meta.push(fmtDate(dl));
- return '<div class="job-row"><div><div class="t">'+esc(jobTitle(j))+'</div><div class="m">'+meta.join(' · ')+'</div></div><div style="display:flex;gap:8px;align-items:center"><span class="pill '+((status==='CONFIRMED'||status==='ACTIVE')?'pill-orange':'pill-grey')+'">'+esc(statusLabel(status))+'</span><button class="btn btn-dark btn-sm" type="button" data-open="'+esc(id)+'">'+(lang==='bn'?'খুলুন':'Open')+'</button></div></div>';
+ /* Actionable status: what the row is waiting on, not just the state.
+    The list rows carry workerConfirmed/hirerConfirmed (GET /api/jobs,
+    GET /api/worker/jobs); rows without them fall back to "waiting for
+    the worker", who is always first via the SMS link. */
+ var pillText=statusLabel(status);
+ if(status==='PENDING'||status==='DRAFT'){
+  pillText=(j.workerConfirmed===true&&j.hirerConfirmed===false)?t('jobs.waitHirer'):t('jobs.waitWorker');
+ } else if(status==='ACTIVE'){pillText=t('jobs.activeWork');}
+ else if(status==='CLOSED'){pillText=t('jobs.completedSaved');}
+ else if(status==='DISPUTED'){pillText=t('jobs.disputedNeed');}
+ return '<div class="job-row"><div><div class="t">'+esc(jobTitle(j))+'</div><div class="m">'+meta.join(' · ')+'</div></div><div style="display:flex;gap:8px;align-items:center"><span class="pill '+((status==='CONFIRMED'||status==='ACTIVE')?'pill-orange':'pill-grey')+'">'+esc(pillText)+'</span><button class="btn btn-dark btn-sm" type="button" data-open="'+esc(id)+'">'+(lang==='bn'?'খুলুন':'Open')+'</button></div></div>';
 }
 function wireJobRows(list){
  list.querySelectorAll('[data-open]').forEach(function(b){b.addEventListener('click',function(){openJob(b.getAttribute('data-open'));});});
@@ -1514,7 +1579,7 @@ function renderDetail(job){
    '<tr><th>'+(lang==='bn'?'বিবরণ':'Scope')+'</th><td>'+esc(sc.scope||'—')+'</td></tr>'+
    /* Item 10: stored answers are English keys — render the localised
       question and option labels for the job's trade. */
-   Object.keys(sc.answers||{}).map(function(k){return '<tr><th>'+esc(fsQuestionLabel(k,job.trade))+'</th><td>'+esc(fsAnswerLabel(k,sc.answers[k],job.trade))+'</td></tr>';}).join('')+
+   Object.keys(sc.answers||{}).map(function(k){var a=sc.answers[k];return '<tr><th>'+esc(fsQuestionLabel(k,job.trade))+'</th><td>'+esc(fsAnswerLabel(k,a,job.trade))+(a==='Not decided'?' <span class="pill pill-orange">'+esc(t('detail.skippedPill'))+'</span>':'')+'</td></tr>';}).join('')+
    '</table>';
  } else if(rec){rec.hidden=true;}
  /* Item 16 (ceiling pass): price-creep protection — the first agreed
@@ -1572,11 +1637,13 @@ function renderDetail(job){
   });
  } else if(evBox){evBox.hidden=true; if(evWrap)evWrap.hidden=true;}
  var agreed=bal.agreed!=null?bal.agreed:price||0, paid=bal.acknowledgedPaid!=null?bal.acknowledgedPaid:0, rem=bal.remaining!=null?bal.remaining:(agreed-paid);
- /* P2: balance numbers count/tween to new values instead of snapping. */
- var prev=renderDetail._prevBal||{agreed:0,paid:0,rem:0};
- tweenNum($('bal-agreed'),prev.agreed,agreed,500,taka);
- tweenNum($('bal-paid'),prev.paid,paid,500,taka);
- tweenNum($('bal-rem'),prev.rem,rem,500,taka);
+ /* Authoritative totals snap to their final value: tweening them
+    rendered intermediate frames (a mid-tween ৳15,173 was once shown
+    for an ৳18,000 total). _prevBal stays: the pay form reads the last
+    remaining balance from it. */
+ var elA=$('bal-agreed'); if(elA)elA.textContent=taka(agreed);
+ var elP=$('bal-paid'); if(elP)elP.textContent=taka(paid);
+ var elR=$('bal-rem'); if(elR)elR.textContent=taka(rem);
  renderDetail._prevBal={agreed:agreed,paid:paid,rem:rem};
  /* Read-aloud (Part 2, item 13): one-tap Listen on the record — trade,
     scope, price, paid, remaining, deadline in the UI language, via the
@@ -2005,7 +2072,7 @@ function promptChips(el,parsed){
   chip(m,(lang==='bn'?'দরকার: ':'Need: ')+(m==='trade'?(lang==='bn'?'কাজের ধরন':'trade'):m==='price'?(lang==='bn'?'দাম':'price'):m==='deadline'?(lang==='bn'?'শেষ তারিখ':'deadline'):(lang==='bn'?'বিবরণ':'description')),false);
  });
  el.hidden=!parts.length;
- el.innerHTML='';
+ el.innerHTML='<p class="small" style="margin:0 0 8px">'+esc(t('prompt.foundCheck'))+'</p>';
  parts.forEach(function(p){
   var b=document.createElement('button');
   b.type='button'; b.className='chip'+(p.filled?'':' miss');
@@ -2647,7 +2714,7 @@ function bidPhotosHtml(photos){
 }
 function bidDistText(b){
  if(b.distanceKm==null)return lang==='bn'?'দূরত্ব জানা নেই — লোকেশন দিন':'Distance unavailable — share your location';
- return (lang==='bn'?'সরলরেখা দূরত্ব: ':'Straight-line distance: ')+b.distanceKm+' km';
+ return (lang==='bn'?'আনুমানিক সরলরেখা দূরত্ব: ':'Approximate straight-line distance: ')+b.distanceKm+' km';
 }
 async function loadMyBidJobs(){
  var box=$('bid-mine-list'); if(!box)return; box.innerHTML='<p class="small">'+esc(t('job.loading'))+'</p>';
@@ -2685,7 +2752,7 @@ async function openBidDetail(id){
       hirer picks from verified facts, never stars or scores. The pick
       card is compact: no Member-since fact. */
    return '<div class="job-row" style="display:block">'+renderProfileCard(bidProfile(bd,b.trade),{hideSince:true})
-    +'<div><div class="t">'+taka(bd.amount)+(lowest?' <span class="pill pill-orange">'+esc(t('find.lowest'))+'</span>':'')+'</div><div class="m">'+esc(bd.note||'')+(bd.earliestStart?' · '+(lang==='bn'?'শুরু: ':'Starts: ')+esc(bd.earliestStart):'')+'</div><div class="m">'+(bd.distanceKm!=null?(lang==='bn'?'সরলরেখা দূরত্ব: ':'Straight-line distance: ')+bd.distanceKm+' km':(lang==='bn'?'দূরত্ব জানা নেই':'Distance unavailable'))+' · '+esc(facts.join(' · '))+'</div><div class="m">'+esc(statusLabel(bd.status))+' · '+(lang==='bn'?'মেয়াদ: ':'Expires: ')+esc(fmtDT(bd.expires_at))+'</div></div>'+
+    +'<div><div class="t">'+taka(bd.amount)+(lowest?' <span class="pill pill-orange">'+esc(t('find.lowest'))+'</span>':'')+'</div><div class="m">'+esc(bd.note||'')+(bd.earliestStart?' · '+(lang==='bn'?'শুরু: ':'Starts: ')+esc(bd.earliestStart):'')+'</div><div class="m">'+(bd.distanceKm!=null?(lang==='bn'?'আনুমানিক সরলরেখা দূরত্ব: ':'Approximate straight-line distance: ')+bd.distanceKm+' km':(lang==='bn'?'দূরত্ব জানা নেই':'Distance unavailable'))+' · '+esc(facts.join(' · '))+'</div><div class="m">'+esc(statusLabel(bd.status))+' · '+(lang==='bn'?'মেয়াদ: ':'Expires: ')+esc(fmtDT(bd.expires_at))+'</div></div>'+
    (bd.status==='LIVE'?'<div class="btn-row"><button class="btn btn-dark btn-sm btn-3d" type="button" data-accept="'+esc(bd.id)+'">'+(lang==='bn'?'বেছে নিন':'Pick this bid')+'</button></div>':'')+'</div>';
   }
   var html='';
@@ -3009,7 +3076,9 @@ function renderMoreResolvePack(){
  var dis=open?'':' disabled';
  row.innerHTML='<b>ResolvePack</b><p class="small">'
   +(open?'The full record for this job — every version, payment and event.':'Not available yet — the record opens once both sides confirm.')
-  +'</p><div class="btn-row">'
+  +'</p>'
+  +(st==='DISPUTED'?'<p class="small">'+esc(t('more.noResolution'))+'</p>':'')
+  +'<div class="btn-row">'
   +'<button class="btn btn-dark btn-sm" type="button" id="btn-more-rp-pdf"'+dis+'>Download PDF</button>'
   +'<button class="btn btn-dark-ghost btn-sm" type="button" id="btn-more-rp-json"'+dis+'>Download JSON</button>'
   +'<button class="btn btn-dark-ghost btn-sm" type="button" id="btn-more-rp-copy"'+dis+'>Copy verify link</button></div>';
