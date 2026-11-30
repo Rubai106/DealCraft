@@ -24,7 +24,6 @@ function workerProfileFor(phone, trade, nameFallback) {
     name: (user && user.name) || nameFallback || null,
     trade: trade || null,
     photoUrl: null,
-    phoneVerified: true,
     completedJobs: pass.completedJobs,
     distinctHirers: pass.distinctHirers,
     memberSince: formatMemberSince(user && user.created_at),

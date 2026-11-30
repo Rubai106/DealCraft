@@ -749,3 +749,20 @@ body:not(.show-app):has(.hero) .hero-grid {
 .pc-fact { min-width: 0; }
 .pc-fact b { overflow-wrap: anywhere; }
 .pc-fact span { overflow-wrap: anywhere; }
+
+/* Final polish 2026-11-29 — touch targets and a readable-text floor.
+   Footer/back links are real 44px targets; small labels never go under
+   12px (they were 10–11px, below what a low-end phone in sunlight can
+   read). These are corrections of earlier sizes, not a new layer. */
+.foot-links{display:flex;flex-wrap:wrap;gap:4px 20px}
+.foot-links a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}
+.pill,.mono,.journey5 li,th{font-size:max(12px,.75rem)}
+
+/* Final polish 2026-11-29 — two typographic corrections.
+   1. Programmatic focus (tabindex="-1", used to move screen-reader focus
+      to a new view's heading) must not draw a page-wide focus box.
+      Keyboard-reachable controls keep their visible focus ring.
+   2. Bengali is a joined script: letter-spacing pulls apart conjuncts and
+      matras, so tracked-out mono/uppercase styles are reset in Bangla. */
+[tabindex="-1"]:focus,[tabindex="-1"]:focus-visible{outline:none}
+html[lang="bn"] *{letter-spacing:normal!important}

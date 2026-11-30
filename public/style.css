@@ -131,7 +131,7 @@ label{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform
    than "CLEAR WORK." — per-language sizes via html[lang]. */
 .hero-panel{position:relative;container-type:inline-size;width:100%;max-width:900px;margin:0 auto;text-align:left;background:var(--orange);padding:40px 28px 120px}
 @media(min-width:900px){.hero-panel{padding:48px 40px 128px}}
-h1.hero-title{font-family:var(--display);line-height:.94;letter-spacing:-.01em;text-transform:uppercase;margin:0 0 10px;color:#141414}
+h1.hero-title{font-family:var(--display);line-height:1.04;letter-spacing:-.01em;text-transform:uppercase;margin:0 0 10px;color:#141414}
 .hero-title .hl-line{display:block;font-family:'Noto Sans Bengali',var(--display);white-space:nowrap;color:#141414}
 .hero-title .hl-1{font-size:clamp(26px,14cqi,118px)}
 .hero-title .hl-2{font-size:clamp(20px,13.5cqi,118px)}
@@ -470,48 +470,30 @@ html.js [data-stagger].in>*{opacity:1;transform:none}
 .hero [data-henter]{opacity:0;animation:heroIn var(--dur-em) var(--ease-out) both;animation-delay:var(--hd,0s)}
 .hero .hero-sub{--hd:.08s}
 .hero .btn-row{--hd:.34s}
-h1.hero-title{overflow:hidden}
+h1.hero-title{overflow:hidden;padding-bottom:.08em}
+html[lang="bn"] h1.hero-title{line-height:1.16;padding-bottom:.14em}
 h1.hero-title .hl-line{display:block;animation:heroLineIn .6s var(--ease-out) both;animation-delay:var(--ld,.1s)}
 h1.hero-title .hl-2{--ld:.22s}
 @keyframes heroLineIn{from{opacity:0;transform:translateY(110%)}to{opacity:1;transform:none}}
 .hero-visual{opacity:0;animation:heroRise .55s var(--ease-out) both;animation-delay:.45s}
 @keyframes heroRise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-.rchip{opacity:0;animation:chipPop .34s var(--ease-spring) both;animation-delay:var(--cd,0s)}
-.rchip-otp{--cd:.68s}
-.rchip-pay{--cd:.77s}
-.rchip-change{--cd:.86s}
-@keyframes chipPop{from{opacity:0;transform:translateZ(var(--tz,0px)) scale(.55)}to{opacity:1;transform:translateZ(var(--tz,0px)) scale(1)}}
 .hero-done [data-henter],.hero-done .hero-visual,.hero-done .rchip,.hero-done h1.hero-title .hl-line{animation:none!important;opacity:1!important;transform:none!important}
 
-/* ---- P0: hero 3D record card stack — centred centrepiece.
-   The stack overlaps the panel: its top ~40% sits inside the panel
-   and ~60% hangs below the panel's bottom edge onto the black page
-   (margin-top -188px pulls the visual up over the panel; the card
-   sits above the panel by DOM order + z-index). Mobile: the card
-   sits fully below the panel, centred. ---- */
-.hero-visual{position:relative;width:100%;max-width:640px;margin:-188px auto 0;min-height:0}
-.rcard-scene{position:relative;perspective:1200px;padding:64px 0 170px;z-index:2}
-.rcard-tilt{position:relative;z-index:1;transform-style:preserve-3d;transform:rotateY(-8deg) rotateX(4deg);transition:transform var(--dur-micro) var(--ease-out);will-change:transform}
-/* Premium restraint: the idle float is half as fast and half as deep. */
-.rcard-tilt.idle-float{animation:idleFloat 14s var(--ease-inout) infinite}
-@keyframes idleFloat{0%,100%{transform:rotateY(-8deg) rotateX(4deg) translateY(0)}50%{transform:rotateY(-8deg) rotateX(4deg) translateY(-4px)}}
-/* De-glass: the record card is a MATTE SOLID object — solid #111 surface,
-   1px #2A2A2A edge, one hard offset shadow plus the soft ambient shadow
-   beneath. A physical card on a table, not frosted glass. No blur, no
-   diagonal shine sweep. */
-.rcard{position:relative;width:min(400px,92%);margin:0 auto;border-radius:22px;padding:24px 22px;color:#fff;background:#111;border:1px solid #2A2A2A;box-shadow:12px 12px 0 rgba(0,0,0,.55),0 30px 60px rgba(0,0,0,.5)}
-/* Ghost V1 peeks out ONLY as a clean top strip — centred, pushed deep
-   behind V2 (translateZ -140px, opacity .55, desaturated). No rotation:
-   a rotated ghost dips one side below the V2 top edge and half-cuts its
-   own label. Padding-top 10px puts the label fully inside the visible
-   strip; the trade starts below the strip and stays hidden. The V2 card
-   itself is fully opaque, so no ghost text shows through it. */
-.rcard-ghost{position:absolute;left:50%;top:-78px;transform:translateX(-50%) translateZ(-140px);opacity:.55;filter:saturate(.2);background:#1a1a1a;border-color:#333;box-shadow:0 18px 40px rgba(0,0,0,.45);padding:10px 22px 24px}
-.rcard-ghost .rcard-trade{margin-top:26px}
-/* The top row inherits the 24px body line-height — tighten it so the whole
-   label fits inside the visible strip above the V2 card. */
-.rcard-ghost .rcard-top{line-height:1.2}
-.rcard-main{transform:translateZ(0);background:#111}
+/* ---- Hero work-record artefact (final polish 2026-11-29) ----
+   A flat printed work record, not a floating 3D stack. V2 is the card;
+   V1 is a struck-through line INSIDE it, so the original agreement is
+   visibly preserved. Depth is one hard offset shadow on this single
+   object — no rotation (the old rotateY tilt pushed the card past the
+   viewport at 1024/1280px), no ghost card, no floating pills. */
+.hero-visual{position:relative;width:100%;max-width:560px;margin:0 auto;min-height:0;min-width:0;display:block}
+.rcard-scene{position:relative;padding:0 14px 20px 0;z-index:2}
+.rcard-tilt{position:relative;z-index:1}
+.rcard-sample{margin:0 0 10px;font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#C9C3B8;line-height:1.5}
+.rcard{position:relative;width:100%;margin:0;border-radius:6px;padding:22px 22px 18px;color:#F4F2EE;background:#111;border:1px solid #2A2A2A;box-shadow:8px 8px 0 var(--orange)}
+.rcard-main{background:#111}
+/* The one primary hire action reads as an action: orange spine + arrow. */
+.hire-choice{position:relative;text-align:left;border-left:6px solid var(--orange);padding-right:48px}
+.hire-choice::after{content:"→";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:22px;color:#111}
 .rcard-top{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#bbb}
 .rcard-ver{color:#FF5A1F}
 .rcard-trade{font-family:var(--display);font-size:30px;line-height:1;text-transform:uppercase;margin:14px 0 6px}
@@ -522,50 +504,13 @@ h1.hero-title .hl-2{--ld:.22s}
 .rcard-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;margin:14px 0 10px}
 .rcard-bar i{display:block;height:100%;width:25%;border-radius:999px;background:var(--orange)}
 .rcard-foot{color:#999;margin:0}
-/* De-glass: floating chips are SOLID black pills — 1px #333 border, white
-   or orange text. No translucency, no blur. All three sit in ONE baseline
-   row under the card (same bottom offset, same fixed height, single-line
-   text) — no scattered rows, no wrapping. Depth lives in --tz (chipPop
-   reads it). */
-.rchip{flex:none;max-width:250px;height:44px;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#000;border:1px solid #333;border-radius:999px;padding:10px 12px;font-size:12px;color:#fff;box-shadow:0 12px 28px rgba(0,0,0,.45)}
-/* One flex row, space-between: the gaps between the three chips are
-   exactly equal whatever their widths are. */
-.chip-row{position:absolute;z-index:3;left:0;right:0;bottom:58px;display:flex;justify-content:space-between;align-items:center}
-/* Chips sit BELOW the card, in the scene's bottom padding — the OTP chip
-   moved down from the top corner so it can never crowd, touch or overlap
-   the V2 header row at any width. Chips are direct children of the scene
-   (not the tilted card) so the 3D tilt cannot put them on a staircase:
-   one flat baseline row, one height, one scale. The row sits 58px above
-   the scene bottom: the card bottom sits 170px above it on desktop
-   (210px on mobile), so the row is 68px below the card. */
-.rchip-otp{--tz:70px}
-.rchip-pay{--tz:70px}
-.rchip-change{--tz:70px}
-@media(max-width:979px){
-  /* Mobile: the card sits fully below the panel, centred — no overlap. */
-  .hero-visual{margin-top:24px}
-  .rcard-scene{padding:40px 4px 210px}
-  /* On narrow screens the chip row becomes a left-aligned stack, but
-     keeps one fixed height and single-line text like the desktop row.
-     left:8px (not 0) — the tilted card plane shifts chips a few px
-     past the viewport edge at left:0. The stack sits 44px above the
-     scene bottom (card bottom sits 210px above it): rows 18px below
-     the card, then 14px apart. */
-  .chip-row{flex-direction:column;align-items:flex-start;gap:14px;bottom:44px;left:8px;right:auto}
-  .rchip{height:40px;max-width:240px}
-}
+.rcard-v1,.rcard-change{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 8px;font-size:14px;line-height:1.4}
+.rcard-v1{color:#B9B3A8}
+.rcard-v1 s{color:#B9B3A8;text-decoration-thickness:2px}
+.rcard-change{color:#F4F2EE;padding:8px 10px;border-left:4px solid var(--orange);background:#1B1B1B}
 @media(max-width:480px){
-  .rcard{padding:20px 16px}
+  .rcard{padding:18px 16px 16px}
   .rcard-trade{font-size:25px}
-  .rchip{font-size:12px;padding:8px 11px;max-width:240px}
-  /* Narrower ghost offset on phones so the ghost never clips the viewport. */
-  .rcard-ghost{top:-68px;transform:translateX(-50%) translateZ(-140px)}
-  /* On narrow screens the ghost's top row would wrap and its label would
-     sit half-cut under the V2 card — hide the row's text entirely so the
-     visible strip is only the ghost's clean top edge. The row keeps its
-     height so the trade stays hidden too; the V1 story is carried by the
-     V2 card's own "V1 KEPT INTACT" foot line. */
-  .rcard-ghost .rcard-top{visibility:hidden}
 }
 
 /* ---- P1: journey persistent record card ---- */
@@ -782,13 +727,10 @@ body.show-app #app{display:block}
 h1.hero-title{margin:0 0 12px}
 .hero-panel .btn-row{margin-top:8px}
 .hero-visual{display:block;min-width:0}
-@media(max-width:979px){.rcard-scene{display:none}}
 @media(min-width:980px){.hero-visual{display:block;min-width:0}}
 /* Desktop record stack: compact so the whole hero fits 900px. */
 @media(min-width:980px){
   .hero-visual{margin:0}
-  .rcard-scene{padding:48px 0 120px}
-  .chip-row{bottom:34px}
 }
 
 /* Prompt box — white card on black, one line + parsed chips. */
@@ -1012,7 +954,6 @@ h1.hero-title{margin:0 0 12px}
 .pc-main{flex:1;min-width:0}
 .pc-name{font-family:var(--display);font-size:24px;line-height:1.05;text-transform:uppercase;margin:0 0 2px}
 .pc-trade{font-family:var(--condensed);font-size:18px;line-height:1.15;text-transform:uppercase;margin:0 0 8px;color:#333}
-.pc-verified{margin:2px 0 4px}
 .pc-facts{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}
 .pc-fact b{display:block;font-family:var(--display);font-size:22px;line-height:1}
 .pc-fact span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#666;margin-top:4px}

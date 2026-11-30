@@ -31,7 +31,6 @@ function workerProfileFor(phone, trade, nameFallback) {
     name: (user && user.name) || nameFallback || null,
     trade: trade || null,
     photoUrl: null,
-    phoneVerified: true,
     completedJobs: pass.completedJobs,
     distinctHirers: pass.distinctHirers,
     memberSince: formatMemberSince(user && user.created_at),
@@ -51,7 +50,10 @@ router.post('/api/jobs', requireAuth, async (req, res) => {
     if (parsed.trade) trade = parsed.trade;
     if (parsed.price != null) price = parsed.price;
     if (parsed.deadline) deadline = parsed.deadline;
-    if (parsed.description) scope = parsed.description;
+    // scope is the canonical field (the review screen shows parsed.scope);
+    // description is the legacy trade-stripped field and only a fallback.
+    if (parsed.scope) scope = parsed.scope;
+    else if (parsed.description) scope = parsed.description;
     const missingNow = [];
     if (!trade) missingNow.push('trade');
     if (price == null) missingNow.push('price');

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta property="og:title" content="DealCraft — Clear price. Clear work.">
 <meta property="og:description" content="Electrician, painter, plumber — scope, price, payments, written down and confirmed by both sides.">
 <meta property="og:image" content="icon.svg">
@@ -88,17 +88,13 @@
   <div class="hero-visual">
     <div class="rcard-scene" id="hero-scene">
       <div class="rcard-tilt" id="hero-tilt">
-        <div class="rcard rcard-ghost" aria-hidden="true">
-          <div class="rcard-top"><span data-i18n="card.ghostVer">V1 · SUPERSEDED</span><span data-i18n="card.fp">SHA-256 FINGERPRINT</span></div>
-          <h3 class="rcard-trade" data-i18n="trade.electrician">ELECTRICIAN</h3>
-          <p class="rcard-scope" data-i18n="demo.scope">পুরো ফ্ল্যাটের রিওয়্যারিং · ২৪ পয়েন্ট</p>
-          <div class="rcard-rows"><div><span data-i18n="bal.agreed">মোট</span><b>৳18,000</b></div></div>
-        </div>
-        <p class="mono" data-i18n="card.illustrative" style="font-size:11px;letter-spacing:.14em;color:#555;margin:0 0 8px">Illustrative record</p>
-        <article class="rcard rcard-main" aria-label="Active work record, version 2">
+        <p class="rcard-sample" data-i18n="card.illustrative">Sample record — illustrative, not a real customer</p>
+        <article class="rcard rcard-main" aria-label="Sample work record, version 2, active">
           <div class="rcard-top"><span class="rcard-ver" data-i18n="card.mainVer">V2 · ACTIVE</span><span data-i18n="card.fp">SHA-256 FINGERPRINT</span></div>
           <h3 class="rcard-trade" data-i18n="trade.electrician">ELECTRICIAN</h3>
           <p class="rcard-scope" data-i18n="demo.scope">পুরো ফ্ল্যাটের রিওয়্যারিং · ২৪ পয়েন্ট</p>
+          <p class="rcard-v1"><span data-i18n="card.v1Kept">V1 · kept intact</span><s>৳18,000</s></p>
+          <p class="rcard-change"><span data-i18n="card.changeLine">+৳2,000 · two extra points · accepted by both sides</span></p>
           <div class="rcard-rows">
             <div><span data-i18n="bal.agreed">মোট</span><b>৳20,000</b></div>
             <div><span data-i18n="bal.paid">স্বীকৃত</span><b>৳5,000</b></div>
@@ -108,14 +104,9 @@
           <p class="rcard-foot mono" data-i18n="card.foot">V1 KEPT INTACT · OTP-CONFIRMED</p>
         </article>
       </div>
-      <div class="chip-row">
-        <div class="rchip rchip-pay" data-i18n="chip.pay">৳5,000 পেয়েছি — Worker · PayProof</div>
-        <div class="rchip rchip-otp" data-i18n="chip.otp">✓ দুজনেই OTP নিশ্চিত করেছেন</div>
-        <div class="rchip rchip-change">⇄ +৳2,000 · ChangeLock</div>
-      </div>
     </div>
     <!-- Tap-through / auto-playing live demo — reaches Arrived, no scrolling. -->
-    <div class="demo-player" id="demo-player" aria-label="Live location demo">
+    <div class="demo-player" id="demo-player" aria-label="Simulated location preview — not a real worker">
       <div class="demo-top"><span class="mono" data-i18n="demo.liveTag">SIMULATED PRODUCT PREVIEW · DHAKA</span><span class="pill pill-orange" id="demo-status">En route</span></div>
       <div class="demo-track" aria-hidden="true"><div class="demo-route"></div><span class="demo-dot" id="demo-dot"></span><span class="demo-pin">⌂</span></div>
       <p class="demo-sim mono" data-i18n="demo.simNote" style="font-size:12px;margin:4px 0 0">Simulated — not a real worker.</p>
@@ -281,7 +272,7 @@
         <div class="btn-row"><button class="btn btn-dark-ghost btn-sm" type="button" id="add-milestone" data-i18n="new.addMs">+ Add milestone</button></div>
         </div>
         <div class="record" id="review-record"></div>
-        <div class="notice" hidden id="create-link-box"><b data-i18n="detail.workerLinkTitle">Worker link</b><p><a id="create-link-url" class="pill" href="#" target="_blank" rel="noopener">Worker link</a>
+        <div class="notice" hidden id="create-link-box"><b data-i18n="detail.workerLinkTitle">Worker link</b><p><a id="create-link-url" class="pill">Worker link</a>
         <button class="btn btn-dark-ghost btn-sm" type="button" id="btn-copy-link-create" data-i18n="profile.copyLink" hidden>Copy link</button></p><div class="btn-row"><button class="btn btn-dark-ghost btn-sm" type="button" id="btn-resend-link-create" data-i18n="detail.resendLink">Resend worker link</button></div></div>
       </div>
     </div>
@@ -324,7 +315,7 @@
         <div id="detail-warn" class="warn" hidden><h4 data-i18n="warn.title">Missing terms — ঠিক হয়নি</h4><ul id="detail-missing"></ul></div>
         <div id="worker-link-box" class="notice" hidden>
           <b data-i18n="detail.workerLinkTitle">Worker link</b>
-          <p><a id="worker-link-url" class="pill" href="#" target="_blank" rel="noopener">Worker link</a>
+          <p><a id="worker-link-url" class="pill">Worker link</a>
           <button class="btn btn-dark-ghost btn-sm" type="button" id="btn-copy-link" data-i18n="profile.copyLink" hidden>Copy link</button></p>
           <div class="btn-row"><button class="btn btn-dark-ghost btn-sm" type="button" id="btn-resend-link" data-i18n="detail.resendLink">Resend worker link</button></div>
         </div>
@@ -360,7 +351,7 @@
           <p class="small" data-i18n="loc.privacy">Anyone with this link can view the worker’s live location while sharing is on. Only send it to someone you trust.</p>
         </div>
         <div class="btn-row"><button class="btn btn-dark btn-3d" type="button" id="btn-share-trip" data-i18n="trip.share">Share live trip ↗</button></div>
-        <p class="small" id="trip-link-note" hidden><a id="trip-link-url" class="pill" href="#" target="_blank" rel="noopener">Live trip link</a> <span id="trip-link-note-text"></span></p>
+        <p class="small" id="trip-link-note" hidden><a id="trip-link-url" class="pill" target="_blank" rel="noopener">Live trip link</a> <span id="trip-link-note-text"></span></p>
         <div class="btn-row"><button class="btn btn-orange btn-3d" type="button" data-next-tab="s4" data-i18n="detail.nextPay">Next: Payment →</button></div>
       </div>
       <div class="tabpanel" id="tab-s4" hidden>

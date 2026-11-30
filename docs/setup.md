@@ -15,7 +15,7 @@ npm start          # http://localhost:3000
 ```
 
 ```bash
-npm test           # full regression: npm run regression (1065 assertions; the count grows as coverage is added)
+npm test           # full regression: npm run regression (1109 assertions; the count grows as coverage is added)
 npm run dev        # watch mode
 ```
 

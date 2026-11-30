@@ -250,7 +250,11 @@ function tradeOccurrences(low, word) {
   const out = [];
   let hit;
   while ((hit = re.exec(low)) !== null) {
-    out.push({ start: hit.index, end: hit.index + hit[0].length });
+    // A Bangla suffix glued to the trade stem ("পেইন্টের") belongs to the
+    // same word: mask it with the stem so no dangling "ের" is left behind.
+    let end = hit.index + hit[0].length;
+    while (end < low.length && /[\u0980-\u09FF]/.test(low[end])) end++;
+    out.push({ start: hit.index, end });
   }
   return out;
 }
@@ -388,6 +392,28 @@ function cleanDescription(norm, spans) {
   return desc;
 }
 
+// --- Scope tidy (final polish 2026-11-29) ------------------------------------
+// scope is the CANONICAL stored work description: the exact string the
+// review screen shows is the string the server saves. After the price,
+// deadline, advance and phone spans are masked it can still carry debris:
+//  - a trailing connector ("2 electricians for" -> "2 electricians"),
+//  - a negated trade clause ("not a plumber, painter" -> "painter"),
+//  - a leading "call" left behind when a phone number was masked.
+// Quantities, bedroom counts and areas are never touched.
+const TRADE_ALT = TRADE_KEYWORDS.reduce((a, t) => a.concat(t.words), []).map(escapeRe).sort((x, y) => y.length - x.length).join('|');
+const NEG_CLAUSE_RE = new RegExp('(?<![\\p{L}\\p{N}])(?:not|no|without|never|don\'t)\\s+(?:(?:a|an|the)\\s+)?(?:' + TRADE_ALT + ')(?![\\p{L}\\p{N}])\\s*[,;]?', 'giu');
+const NEG_AFTER_RE = new RegExp('(?:' + TRADE_ALT + ')\\s+(?:ছাড়া|ব্যতীত|না|নয়)(?![\\p{L}\\p{N}])\\s*[,;]?', 'giu');
+function tidyScope(scope, hadPhone) {
+  let s = String(scope || '');
+  s = s.replace(NEG_CLAUSE_RE, ' ').replace(NEG_AFTER_RE, ' ');
+  if (hadPhone) s = s.replace(/^\s*(?:call|phone|contact|ring|ফোন|কল)(?![\p{L}\p{N}])\s*/iu, '');
+  for (let i = 0; i < 3; i++) {
+    s = s.replace(/[\s,;:]+$/u, '').replace(/\s+(?:for|at|of|in|on|by|to|with|within|and|or|the|জন্য|এর)$/iu, '');
+  }
+  s = s.replace(/^[\s,;:]+/u, '').replace(/\s+/g, ' ').trim();
+  return s;
+}
+
 // --- Entry point -----------------------------------------------------------
 function parsePrompt(text) {
   const raw = text == null ? '' : String(text);
@@ -433,7 +459,7 @@ function parsePrompt(text) {
     return !/^\s*করতে(?![\p{L}\p{N}])/u.test(low.slice(s.end));
   });
   const description = cleanDescription(norm, [...tradeSpans, price, deadline, ...adv, ...phone]);
-  const scope = cleanDescription(norm, [price, deadline, ...adv, ...phone]);
+  const scope = tidyScope(cleanDescription(norm, [price, deadline, ...adv, ...phone]), phone.length > 0);
 
   return {
     trade: trade ? trade.trade : null,

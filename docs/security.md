@@ -1,6 +1,6 @@
 # Security & privacy
 
-All items below are covered by the regression suite (`npm test`, 1065
+All items below are covered by the regression suite (`npm test`, 1109
 assertions, PASS — the count grows as coverage is added).
 
 ## Billing
@@ -125,3 +125,30 @@ stored. It is an integrity check, not blockchain or legal proof.
 - Photo uploads are stored on local disk (`uploads/`); move to object
   storage before production. There is no automatic photo
   retention/deletion yet — planned for the production sprint.
+
+
+## Final polish 2026-11-29 — privacy and link lifecycle
+
+- **Public verification never carries a phone number.** `GET /api/verify`
+  returns only the safe summary: match, current-or-superseded, status,
+  chain validity, version facts, and `currentFingerprint`. No actor
+  strings, no events.
+- **`GET /api/verify-pack` is party-only.** It returns the full event
+  history (event actors are `hirer:<phone>` / `worker:<phone>` and are part
+  of each event hash, so they cannot be redacted without breaking the
+  chain). It answers only the hirer, the worker's session, or the worker's
+  per-job link token. A known fingerprint with no credential is a 401 with
+  no job information; an unknown fingerprint stays `{match:false}`. A
+  stranger checks a pack by uploading the ResolvePack JSON on the verify
+  page; the browser recomputes the chain and sends nothing.
+- **Live-trip links are bearer URLs with a lifecycle.** One active link per
+  sharing session. Worker stop, job close and an opened dispute revoke every
+  link for the job (`TripShare.revoked_at`); a revoked or ended link is 410
+  and reveals nothing about the job; an unknown token is 404. Re-sharing
+  after a stop mints a fresh token — an old link never works again. A link
+  cannot be minted for a CLOSED or DISPUTED job. Anyone who holds an
+  active link can see the trip: the UI says so.
+- **No verification badge.** The "Phone verified" badge and every
+  `phoneVerified` flag were removed: a worker row exists before the worker
+  has confirmed anything by OTP, so the claim was not backed by state (and
+  badges are out of scope by product rule).

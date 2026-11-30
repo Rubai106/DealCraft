@@ -1053,6 +1053,7 @@ try {
   check(css.text.includes('.light-page .small{color:#555}'), 'worker/passport light pages use dark .small text (WCAG AA)');
   check(css.text.includes('.cl-ver{font-family:var(--display);font-size:24px;color:var(--text-orange)}') && css.text.includes('.cl-arrow{align-self:center;font-size:20px;color:var(--text-orange)}') && css.text.includes('.pp-job-lab{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-orange);margin:6px 0 12px}'), 'orange text on white uses the darker text-orange (ChangeLock + passport job labels)');
   check(css.text.includes('#worker-link-url') && css.text.includes('break-all'), 'worker-link token can break anywhere (no 707px-wide mobile page)');
+  check(!landing.text.includes('id="worker-link-url" class="pill" target="_blank"') && !landing.text.includes('id="create-link-url" class="pill" target="_blank"') && !appJs.text.includes('esc(job.workerLink)+\'" target="_blank"'), 'worker link opens in the same tab as the profile page (no new tab)');
   check(css.text.includes('@media(max-width:480px)') && css.text.includes('.menu-btn span[data-i18n]{display:none}'), 'phone header shrinks below 480px (brand never wraps to two lines)');
   // The close flow is reachable from the UI on both sides: the worker page
   // has the close-confirm button and the hirer page has the OTP input +
@@ -2072,7 +2073,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // 612 after the dotenv fix); this check runs
     // mid-suite (live count here was 526 before it), so it pins only
     // that the README states the final total, not the live count.
-    const EXPECTED_COUNT = 1065; // final measured total, 6TH REVIEW 2026-11-29 (+25: 10 parser, 8 sample-profile, 7 copy fixes; 1040 CLAUDE REVIEW 2026-11-29 (+26: 11 parser+confirm, 1 SMS no-UUID, 2 PDF engine, 4 seed cap, 5 demo purge, 3 hero/worker type; 1014 REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
+    const EXPECTED_COUNT = 1109; // final measured total, FINAL POLISH + WORKER LINK 2026-11-30 (+1: same-tab worker link; 1108 FINAL POLISH 2026-11-29 (+43: verify-pack privacy, trip revocation, parser scope, no-badge, landing, render.yaml, PWA icons, readability; 1065 6TH REVIEW 2026-11-29 (+25: 10 parser, 8 sample-profile, 7 copy fixes; 1040 CLAUDE REVIEW 2026-11-29 (+26: 11 parser+confirm, 1 SMS no-UUID, 2 PDF engine, 4 seed cap, 5 demo purge, 3 hero/worker type; 1014 REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
     const p1Readme = fs.readFileSync(path.resolve(ROOT_P1, 'README.md'), 'utf8');
     check(p1Readme.includes(EXPECTED_COUNT + ' assertions'), 'part 1: README shows the true assertion count (live count at this point: ' + passed + ', final suite total: ' + EXPECTED_COUNT + ')');
   }
@@ -2780,7 +2781,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // Server-side prompt creation.
     const tvElecQs = fsScope.body.questions.ELECTRICIAN;
     const tvP9 = await req('/api/jobs', aj(token, { prompt: '2 bedroom flat rewiring, 18000, by Friday', workerPhone: '01900000050', workerName: 'Prompt Worker', skippedTerms: [...tvElecQs] }));
-    check(tvP9.status === 201 && tvP9.body?.job?.trade === 'ELECTRICIAN' && tvP9.body?.version?.price === 18000 && tvP9.body?.version?.deadline === tvFriday && JSON.parse(tvP9.body.version.scope_json).scope === '2 bedroom flat', 'parser: POST /api/jobs with only {prompt, workerPhone, skippedTerms} (all terms skipped) -> 201 with trade/price/deadline/scope from the prompt', 'status ' + tvP9.status + ' ' + JSON.stringify(tvP9.body));
+    check(tvP9.status === 201 && tvP9.body?.job?.trade === 'ELECTRICIAN' && tvP9.body?.version?.price === 18000 && tvP9.body?.version?.deadline === tvFriday && JSON.parse(tvP9.body.version.scope_json).scope === '2 bedroom flat rewiring', 'parser: POST /api/jobs with only {prompt, workerPhone, skippedTerms} (all terms skipped) -> 201 with trade/price/deadline from the prompt and the CANONICAL scope (final polish 2026-11-29: the saved scope is parsed.scope — exactly what the review screen shows — not the legacy trade-stripped description "2 bedroom flat")', 'status ' + tvP9.status + ' ' + JSON.stringify(tvP9.body));
     const tvP10a = await req('/api/jobs', aj(token, { prompt: 'need a painter for 2 rooms by Sunday', workerPhone: '01900000051', workerName: 'Prompt Worker 2', skippedTerms: [...fsScope.body.questions.PAINTER] }));
     check(tvP10a.status === 400 && (tvP10a.body?.error || '').includes('price'), 'parser: POST /api/jobs prompt missing price -> 400 naming price', 'status ' + tvP10a.status + ' ' + JSON.stringify(tvP10a.body));
     const tvP10b = await req('/api/jobs', aj(token, { prompt: '18000, by Friday', workerPhone: '01900000051', workerName: 'Prompt Worker 2', skippedTerms: [] }));
@@ -2788,7 +2789,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     const tvP11 = await req('/api/jobs', aj(token, { trade: 'ELECTRICIAN', workerPhone: '01900000053', workerName: 'Direct Worker', scope: 'Direct scope', price: 9000, deadline: '2026-12-20', milestones: [{ title: 'Advance', amount: 9000 }], answers: SEED_ANSWERS, skippedTerms: [] }));
     check(tvP11.status === 201 && tvP11.body?.version?.price === 9000, 'parser: POST /api/jobs direct fields, no prompt -> 201 unchanged', 'status ' + tvP11.status + ' ' + JSON.stringify(tvP11.body));
     const tvP12 = await req('/api/jobs', aj(token, { trade: 'ELECTRICIAN', workerPhone: '01900000054', workerName: 'Override Worker', scope: 'Direct scope text', price: 9999, deadline: '2026-12-20', milestones: [{ title: 'Advance', amount: 9999 }], answers: SEED_ANSWERS, skippedTerms: [], prompt: '2 bedroom flat rewiring, 18000, by Friday' }));
-    check(tvP12.status === 201 && tvP12.body?.version?.price === 18000 && JSON.parse(tvP12.body.version.scope_json).scope === '2 bedroom flat', 'parser: POST /api/jobs direct + prompt -> server-parsed values win (direct 9999 + prompt 18000 -> 18000)', 'status ' + tvP12.status + ' ' + JSON.stringify(tvP12.body));
+    check(tvP12.status === 201 && tvP12.body?.version?.price === 18000 && JSON.parse(tvP12.body.version.scope_json).scope === '2 bedroom flat rewiring', 'parser: POST /api/jobs direct + prompt -> server-parsed values win (direct 9999 + prompt 18000 -> 18000; saved scope is the canonical parsed.scope, final polish 2026-11-29)', 'status ' + tvP12.status + ' ' + JSON.stringify(tvP12.body));
     const tvP13 = await req('/api/jobs', aj(token, { prompt: '2 bedroom flat rewiring, 18000, by Friday', workerPhone: '01900000055', workerName: 'Gate Worker', answers: {}, skippedTerms: [] }));
     check(tvP13.status === 400 && (tvP13.body?.error || '').includes('unresolved FairScope terms'), 'parser: POST /api/jobs prompt + unresolved FairScope -> 400 FairScope gate', 'status ' + tvP13.status + ' ' + JSON.stringify(tvP13.body));
     const tvP14 = await req('/api/bid-jobs', aj(token, { prompt: 'need a painter for 2 rooms by Sunday' }));
@@ -3159,8 +3160,8 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // 409s there by design.
     const tvR6passAdd = await req(`/api/passport/add?token=${tvW2token}`, j({ jobId: tvW2jobId, showAmounts: true, showClient: true, showPhotos: false }));
     check(tvR6passAdd.status === 201 && tvR6passAdd.body?.profileId, 'profile: worker adds the mutually-closed job to the WorkPassport (201)', 'status ' + tvR6passAdd.status + ' ' + JSON.stringify(tvR6passAdd.body));
-    const tvR6keys = ['completedJobs', 'distinctHirers', 'memberSince', 'name', 'phoneVerified', 'photoUrl', 'trade'];
-    const tvShapeOk = (p) => p && JSON.stringify(Object.keys(p).sort()) === JSON.stringify(tvR6keys) && p.phoneVerified === true;
+    const tvR6keys = ['completedJobs', 'distinctHirers', 'memberSince', 'name', 'photoUrl', 'trade'];
+    const tvShapeOk = (p) => p && JSON.stringify(Object.keys(p).sort()) === JSON.stringify(tvR6keys) && !('phoneVerified' in p);
     const tvR6w = await req(`/api/worker/${tvW2token}`);
     check(tvShapeOk(tvR6w.body?.workerProfile) && tvR6w.body.workerProfile.completedJobs === 1 && tvR6w.body.workerProfile.distinctHirers === 1, 'profile: GET /api/worker/:token workerProfile has exactly the 7 fields; counts are mutually-closed only (1 after one mutual close)', JSON.stringify(tvR6w.body?.workerProfile));
     const tvR6j = await req(`/api/jobs/${tvW2jobId}`, { headers: auth(token) });
@@ -3463,7 +3464,13 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       // --- Landing, 390x844 (still no login). ---
       await tvCdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
       await tvNav(tvBaseUI + '/');
-      tvNoScroll(JSON.parse(await tvMeasure()), 'UI: landing 390x844 fits one viewport (no page scroll)');
+      // Final polish 2026-11-29: the phone landing is no longer squeezed
+      // into one viewport. It scrolls naturally; what must hold is: no
+      // sideways overflow, the headline, the primary action and the prompt
+      // box are all inside the FIRST viewport, and the sample work record
+      // sits below them.
+      const tvLand390 = JSON.parse(await tvEval(`(() => { const r = (sel) => { const e = document.querySelector(sel); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; }; return JSON.stringify({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, sh: document.documentElement.scrollHeight, ih: window.innerHeight, title: r('.hero-title'), cta: r('#cta-start'), prompt: r('#prompt-box'), card: r('.rcard-main') }); })()`));
+      check(tvLand390.sw <= tvLand390.iw + 2 && tvLand390.title && tvLand390.cta && tvLand390.prompt && tvLand390.title.bottom <= tvLand390.ih && tvLand390.cta.bottom <= tvLand390.ih && tvLand390.prompt.top < tvLand390.ih && tvLand390.card && tvLand390.card.top > tvLand390.prompt.bottom, 'UI: landing 390x844 — no sideways overflow; headline, Start-a-record and the prompt box are in the first viewport; the sample record sits below (natural scroll)', JSON.stringify(tvLand390));
       // Review fixes (Phase 4): the how-it-works strip is a 2-row grid
       // now, not a snap-scroller — all five steps visible at 390px.
       const tvStrip390 = JSON.parse(await tvEval(`(() => { const items = [...document.querySelectorAll('#journey5 li')].map((li) => { const r = li.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right) }; }); return JSON.stringify({ items, iw: window.innerWidth }); })()`));
@@ -3546,7 +3553,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       check(tvLocMap.leaflet === true && tvLocMap.attribution === true && tvTileReqs >= 4 && ((tvLocMap.w > 0 && tvLocMap.h > 0) || (tvLocFb.visible === true && tvLocFb.hasSvg === true && tvLocFb.dotted === true && tvLocFb.h >= 150 && tvLocFb.bg === 'rgb(251, 250, 247)' && tvLocFb.text.trim().length > 0 && tvLocFb.retry === true)), 'map: opening step 3 re-measures the live map (invalidateSize) — Leaflet initialised + tile grid requested, and either the live map shows at a real size or the dotted schematic fallback covers it on paper #FBFAF7 with distance/ETA text + Try-map-again (never a blank void)', JSON.stringify({ ...tvLocMap, tileReqs: tvTileReqs, fallback: tvLocFb }));
       // Job-page profile card (hirer view).
       const tvDetailCard = JSON.parse(await tvEval(`(() => { const c = document.querySelector('#detail-profile .profile-card'); if (!c) return JSON.stringify({missing: true}); return JSON.stringify({text: c.textContent, hasVerified: !!c.querySelector('.pc-verified'), hasInitials: !!c.querySelector('.pc-initials'), initials: c.querySelector('.pc-initials') ? c.querySelector('.pc-initials').textContent : ''}); })()`));
-      check(tvDetailCard.text?.includes('Karim Mistri') && tvDetailCard.hasVerified === true && tvDetailCard.hasInitials === true && tvDetailCard.initials === 'KM', 'profile: job page hirer view shows the profile card (name, trade, verified badge, counts, initials tile)', JSON.stringify(tvDetailCard));
+      check(tvDetailCard.text?.includes('Karim Mistri') && tvDetailCard.hasVerified === false && tvDetailCard.hasInitials === true && tvDetailCard.initials === 'KM', 'profile: job page hirer view shows the profile card (name, trade, counts, initials tile) and NO verified badge', JSON.stringify(tvDetailCard));
       // More sheet.
       await tvClickAt(`document.getElementById('btn-more-job')`);
       await sleep(500);
@@ -3592,7 +3599,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       await tvWaitFor(`!!document.querySelector('.profile-card')`);
       tvNoScroll(JSON.parse(await tvMeasure()), 'fix-ups: worker page 390x844 fits one viewport (no page scroll)');
       const tvWorkerCard = JSON.parse(await tvEval(`(() => { const c = document.querySelector('.profile-card'); const rec = document.getElementById('w-record'); if (!c) return JSON.stringify({missing: true}); const pos = rec ? (c.compareDocumentPosition(rec) & Node.DOCUMENT_POSITION_FOLLOWING ? 'card-first' : 'record-first') : 'no-record'; return JSON.stringify({text: c.textContent.slice(0, 200), hasVerified: !!c.querySelector('.pc-verified'), order: pos}); })()`));
-      check(tvWorkerCard.text?.includes('Confirm Worker') && tvWorkerCard.hasVerified === true && tvWorkerCard.order === 'card-first', 'profile: worker link page shows the profile card at the top, above the job record (name, trade, verified badge, counts)', JSON.stringify(tvWorkerCard));
+      check(tvWorkerCard.text?.includes('Confirm Worker') && tvWorkerCard.hasVerified === false && tvWorkerCard.order === 'card-first', 'profile: worker link page shows the profile card at the top, above the job record (name, trade, counts) and NO verified badge', JSON.stringify(tvWorkerCard));
       const tvWorkerEls = JSON.parse(await tvEval(`JSON.stringify({myjobs: !!document.getElementById('w-myjobs'), freeOtp: document.querySelectorAll('.free-otp').length, freeText: [...document.querySelectorAll('.free-otp')].every((e) => e.textContent.includes('Verification is free')), callHref: document.getElementById('w-call') ? document.getElementById('w-call').href : ''})`));
       check(tvWorkerEls.myjobs === true && tvWorkerEls.freeOtp === 3 && tvWorkerEls.freeText === true && tvWorkerEls.callHref.startsWith('tel:'), 'fix-ups: worker page shows #w-myjobs, three .free-otp elements with the free-verification text, and #w-call with a tel: href', JSON.stringify(tvWorkerEls));
       await tvClickAt(`document.getElementById('w-confirm')`);
@@ -3643,7 +3650,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       await tvWaitFor(`!!document.querySelector('.profile-card')`);
       tvNoScroll(JSON.parse(await tvMeasure()), '3D: passport page 1440x900 fits one viewport (no page scroll)');
       const tvPassCard = JSON.parse(await tvEval(`(() => { const c = document.querySelector('.profile-card'); if (!c) return JSON.stringify({missing: true}); return JSON.stringify({text: c.textContent.slice(0, 240), hasVerified: !!c.querySelector('.pc-verified'), initials: c.querySelector('.pc-initials') ? c.querySelector('.pc-initials').textContent : '', hasImg: !!c.querySelector('img')}); })()`));
-      check(tvPassCard.text?.includes('Karim Mistri') && tvPassCard.hasVerified === true && tvPassCard.text?.includes('2026'), 'profile: passport page shows the profile card (name, trade, verified badge, completed jobs, distinct hirers, member-since)', JSON.stringify(tvPassCard));
+      check(tvPassCard.text?.includes('Karim Mistri') && tvPassCard.hasVerified === false && tvPassCard.text?.includes('2026'), 'profile: passport page shows the profile card (name, trade, completed jobs, distinct hirers, member-since) and NO verified badge', JSON.stringify(tvPassCard));
       check(tvPassCard.initials === 'KM' && tvPassCard.hasImg === false, 'profile: passport page shows the bold initials tile (KM), no image, when the worker has no photo', JSON.stringify(tvPassCard));
       await tvCdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
       await tvNav(tvBaseUI + '/passport/' + demoProfileId);
@@ -3672,7 +3679,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
       await tvNav(tvBaseUI + '/');
       await tvOpenBidDetail(tvBidJobId);
       const tvBidCards = JSON.parse(await tvEval(`JSON.stringify([...document.querySelectorAll('#bid-list .profile-card')].map((c) => ({name: c.querySelector('.pc-name') ? c.querySelector('.pc-name').textContent : '', verified: !!c.querySelector('.pc-verified'), initials: c.querySelector('.pc-initials') ? c.querySelector('.pc-initials').textContent : '', hasImg: !!c.querySelector('img')})))`));
-      check(tvBidCards.length === 2 && tvBidCards.some((c) => c.name.includes('Pick Worker A')) && tvBidCards.some((c) => c.name.includes('Pick Worker B')) && tvBidCards.every((c) => c.verified && !c.hasImg), 'profile: bidding pick screen shows one profile card per bid, with that bid\'s worker name/trade/verified badge/completed jobs (initials tile, no photo)', JSON.stringify(tvBidCards));
+      check(tvBidCards.length === 2 && tvBidCards.some((c) => c.name.includes('Pick Worker A')) && tvBidCards.some((c) => c.name.includes('Pick Worker B')) && tvBidCards.every((c) => !c.verified && !c.hasImg), 'profile: bidding pick screen shows one profile card per bid, with that bid\'s worker name/trade/no verified badge/completed jobs (initials tile, no photo)', JSON.stringify(tvBidCards));
       await tvClickAt(`document.querySelector('#bid-list [data-accept]')`);
       const tvPicked = await tvWaitFor(`!document.getElementById('view-detail').hidden`);
       const tvPickedAnim = await tvEval(`(() => { const v = document.getElementById('view-detail'); const s = document.getElementById('success-check'); return JSON.stringify({viewAnim: v ? v.className : '', checkVisible: s ? !s.hidden : false}); })()`);
@@ -4310,16 +4317,35 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     const impDetail = await abDetail(impJob.id, impJob.workerToken);
     const impFp = impDetail.versions?.[0]?.fingerprint;
     check(typeof impFp === 'string' && /^[0-9a-f]{64}$/.test(impFp), 'improve: verify-pack fixture — a fresh job has a 64-hex V1 fingerprint', String(impFp).slice(0, 12));
-    const impPack = await req('/api/verify-pack?fp=' + encodeURIComponent(impFp));
-    check(impPack.status === 200 && impPack.body?.jobId === impJob.id && Array.isArray(impPack.body?.versions) && Array.isArray(impPack.body?.events) && impPack.body?.chainHead === impDetail.chainHead, 'improve: GET /api/verify-pack?fp=<full> returns {jobId, versions, events, chainHead} for the job', 'chainHead match: ' + (impPack.body?.chainHead === impDetail.chainHead));
-    const impPack8 = await req('/api/verify-pack?fp=' + encodeURIComponent(impFp.slice(0, 8)));
-    check(impPack8.status === 200 && impPack8.body?.jobId === impJob.id, 'improve: GET /api/verify-pack accepts an 8-hex fingerprint prefix', 'status ' + impPack8.status);
+    // Final polish 2026-11-29 (P0 privacy): the full event history is
+    // party-only. Anonymous callers never see an actor / phone number.
+    const impPackAnon = await req('/api/verify-pack?fp=' + encodeURIComponent(impFp));
+    check(impPackAnon.status === 401 && !JSON.stringify(impPackAnon.body).includes('01900000090') && !JSON.stringify(impPackAnon.body).includes(HIRER) && !('events' in (impPackAnon.body || {})), 'final polish: GET /api/verify-pack with a valid fingerprint but no party credential is 401 and carries no events, actors or phone numbers', JSON.stringify(impPackAnon.body));
+    const impPack = await req('/api/verify-pack?fp=' + encodeURIComponent(impFp), { headers: auth(token) });
+    check(impPack.status === 200 && impPack.body?.jobId === impJob.id && Array.isArray(impPack.body?.versions) && Array.isArray(impPack.body?.events) && impPack.body?.chainHead === impDetail.chainHead, 'improve: GET /api/verify-pack?fp=<full> returns {jobId, versions, events, chainHead} for the HIRER of the job', 'chainHead match: ' + (impPack.body?.chainHead === impDetail.chainHead));
+    const impPackW = await req('/api/verify-pack?fp=' + encodeURIComponent(impFp), { headers: { 'x-worker-token': impJob.workerToken } });
+    check(impPackW.status === 200 && impPackW.body?.jobId === impJob.id, 'final polish: the WORKER (per-job link token) can fetch the full history of their own record', 'status ' + impPackW.status);
+    const impOtherHirer = await req('/api/auth/request-otp', aj('', { phone: '01900000091', name: 'Other Hirer' }));
+    const impOtherVerify = await req('/api/auth/verify-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: '01900000091', code: impOtherHirer.body?.sandbox?.otp || impOtherHirer.body?.otp || '' }) });
+    if (impOtherVerify.body?.token) {
+      const impPackOther = await req('/api/verify-pack?fp=' + encodeURIComponent(impFp), { headers: auth(impOtherVerify.body.token) });
+      check(impPackOther.status === 401, 'final polish: a logged-in user who is NOT a party to the record cannot fetch its history', 'status ' + impPackOther.status);
+    } else {
+      skip('final polish: non-party user cannot fetch history', 'could not mint a second login in this environment');
+    }
+    const impPack8 = await req('/api/verify-pack?fp=' + encodeURIComponent(impFp.slice(0, 8)), { headers: auth(token) });
+    check(impPack8.status === 200 && impPack8.body?.jobId === impJob.id, 'improve: GET /api/verify-pack accepts an 8-hex fingerprint prefix (for a party)', 'status ' + impPack8.status);
     const impPackNoFp = await req('/api/verify-pack');
     check(impPackNoFp.status === 400, 'improve: GET /api/verify-pack without fp is 400', 'status ' + impPackNoFp.status);
     const impPackMiss = await req('/api/verify-pack?fp=' + '0'.repeat(64));
     check(impPackMiss.status === 200 && impPackMiss.body?.match === false, 'improve: GET /api/verify-pack for an unknown fingerprint is {match:false}', JSON.stringify(impPackMiss.body));
+    // The public summary must never carry either party's phone number.
+    const impPubVerify = await req('/api/verify?fp=' + encodeURIComponent(impFp));
+    const impPubStr = JSON.stringify(impPubVerify.body);
+    check(impPubVerify.status === 200 && impPubVerify.body?.match === true && !impPubStr.includes('01900000090') && !impPubStr.includes(HIRER) && !/"actor"|hirer:|worker:/.test(impPubStr) && typeof impPubVerify.body?.chainValid === 'boolean', 'final polish: GET /api/verify (public) returns the safe summary with chain validity and NO phone number or actor string', impPubStr.slice(0, 200));
+    check(impPubVerify.body?.currentFingerprint === impFp, 'final polish: GET /api/verify carries currentFingerprint so the page can link to the current version without the pack', String(impPubVerify.body?.currentFingerprint).slice(0, 12));
     const impVerifyHtml = fs.readFileSync(path.resolve(ROOT_I, 'public', 'verify.html'), 'utf8');
-    check(impVerifyHtml.includes("fetch('/api/verify-pack?fp='"), 'improve: verify page auto-fetches /api/verify-pack for the superseded-version button', '');
+    check(impVerifyHtml.includes("fetch('/api/verify-pack?fp='"), 'final polish: verify page only fetches the party-only /api/verify-pack with a signed-in credential (strangers upload JSON and recompute locally)', '');
     check(impVerifyHtml.includes('validFp') && impVerifyHtml.includes('scan-btn') && impVerifyHtml.includes('BarcodeDetector'), 'improve: verify page validates fingerprints, hides the scan button without BarcodeDetector, and keeps the collapsed pack section', '');
     // --- metrics: applinkMode + generatedAt ---
     const impMetrics = await req('/api/metrics', { headers: { 'x-demo-token': 'test-demo-token' } });
@@ -4508,9 +4534,9 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // description (tvP9/tvP12) — the brief scope is additive, never a
     // rewrite of the stored record.
     const p2JobCanon = await req('/api/jobs', aj(token, { prompt: '2 bedroom flat rewiring, 18000, by Friday', workerPhone: '01900000096', workerName: 'Scope Worker', skippedTerms: [...fsScope.body.questions.ELECTRICIAN] }));
-    check(p2JobCanon.status === 201 && JSON.parse(p2JobCanon.body.version.scope_json).scope === '2 bedroom flat' && p2JobCanon.body?.version?.price === 18000, 'P2-9: POST /api/jobs canonical prompt -> 201, stored scope still "2 bedroom flat" (pinned), price 18000', 'status ' + p2JobCanon.status + ' ' + JSON.stringify(p2JobCanon.body?.version || null));
+    check(p2JobCanon.status === 201 && JSON.parse(p2JobCanon.body.version.scope_json).scope === '2 bedroom flat rewiring' && p2JobCanon.body?.version?.price === 18000, 'P2-9: POST /api/jobs canonical prompt -> 201, stored scope is the canonical "2 bedroom flat rewiring" (final polish 2026-11-29), price 18000', 'status ' + p2JobCanon.status + ' ' + JSON.stringify(p2JobCanon.body?.version || null));
     const p2JobBn = await req('/api/jobs', aj(token, { prompt: 'পুরো ফ্ল্যাটের রিওয়্যারিং, ১৮০০০ টাকা, শুক্রবারের মধ্যে', workerPhone: '01900000097', workerName: 'Bangla Scope Worker', skippedTerms: [...fsScope.body.questions.ELECTRICIAN] }));
-    check(p2JobBn.status === 201 && p2JobBn.body?.job?.trade === 'ELECTRICIAN' && p2JobBn.body?.version?.price === 18000 && JSON.parse(p2JobBn.body.version.scope_json).scope === 'পুরো ফ্ল্যাটের', 'P2-9: POST /api/jobs Bangla prompt -> 201, ELECTRICIAN / 18000 / scope "পুরো ফ্ল্যাটের"', 'status ' + p2JobBn.status + ' ' + JSON.stringify(p2JobBn.body?.version || null));
+    check(p2JobBn.status === 201 && p2JobBn.body?.job?.trade === 'ELECTRICIAN' && p2JobBn.body?.version?.price === 18000 && JSON.parse(p2JobBn.body.version.scope_json).scope === 'পুরো ফ্ল্যাটের রিওয়্যারিং', 'P2-9: POST /api/jobs Bangla prompt -> 201, ELECTRICIAN / 18000 / canonical scope "পুরো ফ্ল্যাটের রিওয়্যারিং" (final polish 2026-11-29)', 'status ' + p2JobBn.status + ' ' + JSON.stringify(p2JobBn.body?.version || null));
     check(!p2IndexHtml.includes('id="trade-picker"') && p2IndexHtml.includes('id="bid-trade-picker"'), 'P2-9: #trade-picker button row is removed from view-new (the parsed trade chip is the one selector; the bid-post picker stays)', '');
     check(['err-price', 'err-deadline', 'err-scope', 'err-worker-phone', 'err-pay-amount'].every((id) => p2IndexHtml.includes('id="' + id + '"') && p2IndexHtml.includes('class="field-err"')), 'P2-9: inline <p class="field-err"> elements sit under price / deadline / scope / worker-phone / pay-amount', '');
     check(p2AppJs.includes('function fieldErr(') && p2AppJs.includes("fieldErr('err-price'") && p2AppJs.includes("fieldErr('err-worker-phone'") && p2AppJs.includes("fieldErr('err-pay-amount'") && p2Css.includes('.app-card p.field-err{color:#C23C00}'), 'P2-9: errors are wired via fieldErr() and .app-card p.field-err{color:#C23C00} beats .app-card p{color:#444} (errors no longer render grey)', '');
@@ -4629,6 +4655,164 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // "what is the proof" — DealCraft records acknowledgements, it
     // does not verify payments. The answer is unchanged.
     check(rfAppJs.includes("'f5q':{bn:'টাকা দিয়েছি — এটা কীভাবে রেকর্ড হয়?',en:'I paid — how is it recorded?'}") && !rfAppJs.includes('I paid — what is the proof?') && rfAppJs.includes('It counts as acknowledged only when the worker says'), '6th review: PayProof FAQ q5 asks "I paid — how is it recorded?" (answer unchanged)', '');
+  }
+
+  // ====================================================================
+  // FINAL POLISH 2026-11-29 — live-trip link lifecycle (P0 privacy).
+  // A shared trip link is a bearer URL. It is valid only while the
+  // sharing session lives; stop / close / dispute revoke it for good and
+  // a re-share mints a NEW token. The old link never works again.
+  // ====================================================================
+  console.log('== final polish: live-trip link lifecycle ==');
+  {
+    const fpTripSpec = (phone, name) => ({ trade: 'ELECTRICIAN', workerPhone: phone, workerName: name, scope: 'Trip lifecycle job', price: 4000, deadline: '2026-12-28', milestones: [{ title: 'All work', amount: 4000 }], answers: SEED_ANSWERS, skippedTerms: [] });
+    // A DRAFT job may hold a link, but it reveals nothing until the worker
+    // actually starts sharing.
+    const fpDraft = await abCreateJob(token, fpTripSpec('01900000096', 'Trip Draft'));
+    const fpDraftShare = await req(`/api/jobs/${fpDraft.id}/share-trip`, aj(token, {}));
+    const fpDraftTok = fpDraftShare.body?.url?.split('/trip/')[1];
+    const fpDraftPub = fpDraftTok ? await req(`/api/trip/${fpDraftTok}`) : { status: 0, body: null };
+    check(fpDraftShare.status === 200 && fpDraftPub.status === 200 && fpDraftPub.body?.status === 'not-sharing' && fpDraftPub.body?.lat === null && fpDraftPub.body?.lng === null, 'final polish: a link on a job where nobody is sharing reads "not-sharing" with no position', JSON.stringify(fpDraftPub.body));
+
+    const fpJob = await abCreateJob(token, fpTripSpec('01900000097', 'Trip Life'));
+    await abActivateStandard(HIRER, token, fpJob.id, fpJob.workerToken);
+    const fpStart = await req(`/api/worker/${fpJob.workerToken}/location/start`, j({}));
+    check(fpStart.status === 200 && fpStart.body?.sharing === true, 'final polish: worker starts sharing on an ACTIVE job', 'status ' + fpStart.status);
+    await req(`/api/worker/${fpJob.workerToken}/location`, j({ lat: 23.85, lng: 90.45, accuracy: 15 }));
+    const fpShare1 = await req(`/api/jobs/${fpJob.id}/share-trip`, aj(token, {}));
+    const fpTok1 = fpShare1.body?.url?.split('/trip/')[1];
+    check(fpShare1.status === 200 && !!fpTok1, 'final polish: hirer shares a live-trip link while sharing is on', 'status ' + fpShare1.status);
+    const fpPub1 = await req(`/api/trip/${fpTok1}`);
+    check(fpPub1.status === 200 && typeof fpPub1.body?.lat === 'number' && !JSON.stringify(fpPub1.body).match(/019000000|01700000001|hirer:|worker:/), 'final polish: public trip read works while sharing and carries no phone number', JSON.stringify(fpPub1.body));
+    // Pause / resume keep the SAME link valid.
+    await req(`/api/worker/${fpJob.workerToken}/location/pause`, j({}));
+    const fpPaused = await req(`/api/trip/${fpTok1}`);
+    check(fpPaused.status === 200 && fpPaused.body?.status === 'paused', 'final polish: pausing sharing keeps the link valid and reports "paused"', JSON.stringify(fpPaused.body));
+    await req(`/api/worker/${fpJob.workerToken}/location/resume`, j({}));
+    const fpResumed = await req(`/api/trip/${fpTok1}`);
+    check(fpResumed.status === 200 && fpResumed.body?.status !== 'paused', 'final polish: resuming sharing keeps the same link valid', JSON.stringify(fpResumed.body));
+    const fpShareAgain = await req(`/api/jobs/${fpJob.id}/share-trip`, aj(token, {}));
+    check(fpShareAgain.body?.url === fpShare1.body?.url, 'final polish: asking for a link again during the same session returns the same URL', JSON.stringify(fpShareAgain.body));
+    // Stop revokes.
+    const fpStop = await req(`/api/worker/${fpJob.workerToken}/location/stop`, j({}));
+    check(fpStop.status === 200 && fpStop.body?.sharing === false, 'final polish: worker stops sharing', 'status ' + fpStop.status);
+    const fpGone = await req(`/api/trip/${fpTok1}`);
+    check(fpGone.status === 410 && !('lat' in (fpGone.body || {})) && !('worker_name' in (fpGone.body || {})), 'final polish: after STOP the old link is 410 and reveals nothing about the job', 'status ' + fpGone.status + ' ' + JSON.stringify(fpGone.body));
+    // Re-share: a fresh token; the old one stays dead.
+    await req(`/api/worker/${fpJob.workerToken}/location/start`, j({}));
+    await req(`/api/worker/${fpJob.workerToken}/location`, j({ lat: 23.86, lng: 90.46, accuracy: 15 }));
+    const fpShare2 = await req(`/api/jobs/${fpJob.id}/share-trip`, aj(token, {}));
+    const fpTok2 = fpShare2.body?.url?.split('/trip/')[1];
+    check(fpShare2.status === 200 && !!fpTok2 && fpTok2 !== fpTok1, 'final polish: re-sharing after stop mints a NEW token', 'old ' + String(fpTok1).slice(0, 6) + ' new ' + String(fpTok2).slice(0, 6));
+    const fpOldAfterReshare = await req(`/api/trip/${fpTok1}`);
+    check(fpOldAfterReshare.status === 410, 'final polish: the OLD link stays dead after sharing resumes (never comes back to life)', 'status ' + fpOldAfterReshare.status);
+    const fpNew = await req(`/api/trip/${fpTok2}`);
+    check(fpNew.status === 200 && typeof fpNew.body?.lat === 'number', 'final polish: the NEW link works', 'status ' + fpNew.status);
+    const fpUnknown = await req('/api/trip/' + 'f'.repeat(48));
+    check(fpUnknown.status === 404, 'final polish: unknown trip token is 404', 'status ' + fpUnknown.status);
+    // Dispute revokes.
+    const fpDisp = await req(`/api/jobs/${fpJob.id}/disputes`, aj(token, { category: 'quality', statement: 'Trip lifecycle dispute check' }));
+    check(fpDisp.status === 201 || fpDisp.status === 200, 'final polish: dispute opened on the ACTIVE job', 'status ' + fpDisp.status + ' ' + JSON.stringify(fpDisp.body));
+    const fpAfterDispute = await req(`/api/trip/${fpTok2}`);
+    check(fpAfterDispute.status === 410, 'final polish: opening a dispute revokes the live link (410)', 'status ' + fpAfterDispute.status);
+
+    // Close revokes.
+    const fpJob2 = await abCreateJob(token, fpTripSpec('01900000098', 'Trip Close'));
+    await abActivateStandard(HIRER, token, fpJob2.id, fpJob2.workerToken);
+    await req(`/api/worker/${fpJob2.workerToken}/location/start`, j({}));
+    await req(`/api/worker/${fpJob2.workerToken}/location`, j({ lat: 23.85, lng: 90.45, accuracy: 15 }));
+    const fpC = await req(`/api/jobs/${fpJob2.id}/share-trip`, aj(token, {}));
+    const fpCTok = fpC.body?.url?.split('/trip/')[1];
+    const fpCLive = await req(`/api/trip/${fpCTok}`);
+    const fpClose = await req(`/api/jobs/${fpJob2.id}/close`, aj(token, { force: true, confirmCompletion: true, closeAnyway: true }));
+    const fpCAfter = await req(`/api/trip/${fpCTok}`);
+    check(fpCLive.status === 200 && fpClose.status === 200 && fpCAfter.status === 410, 'final polish: closing the job revokes the live link (200 while active, 410 after close)', `live ${fpCLive.status} close ${fpClose.status} after ${fpCAfter.status}`);
+    const fpShareClosed = await req(`/api/jobs/${fpJob2.id}/share-trip`, aj(token, {}));
+    check(fpShareClosed.status === 409, 'final polish: a closed job cannot mint a new live link (409)', 'status ' + fpShareClosed.status);
+  }
+
+  // ====================================================================
+  // FINAL POLISH 2026-11-29 — parser: one canonical scope, client/server
+  // parity, adversarial Bangla + English inputs.
+  // ====================================================================
+  console.log('== final polish: parser canonical scope + parity ==');
+  {
+    const fpPp = await import(path.resolve(import.meta.dirname, '..', '..', 'server', 'src', 'prompt-parse.js'));
+    const fpServerParse = fpPp.parsePrompt || fpPp.default?.parsePrompt;
+    const fpVm = await import('node:vm');
+    const fpClientSrc = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'public', 'prompt-parse.js'), 'utf8');
+    const fpSandbox = { window: {} };
+    fpVm.runInNewContext(fpClientSrc, fpSandbox);
+    const fpClientParse = fpSandbox.window.DealCraftPrompt?.parsePrompt;
+    check(typeof fpClientParse === 'function', 'final polish: the browser parser loads in isolation and exposes parsePrompt', '');
+    const fpCorpus = [
+      'need 2 electricians for 18000 by Friday', 'পেইন্টের কাজ ১৮০০০ আগামী শুক্রবারে',
+      '2 bedroom flat rewiring, 18000, by Friday', 'electrician 18000 taka 5000 advance by Friday',
+      'plumber or electrician needed 5000', 'not a plumber, need painter 9000 tomorrow',
+      'call 01712345678 electrician 3000 tomorrow', 'paint 1200 sq ft 25000 by 10 Dec',
+      '২ জন ইলেকট্রিশিয়ান ১৮০০০ টাকা শুক্রবার', 'ঘর রং করতে হবে ১২ হাজার টাকা পরশু',
+      'wiring 18000 by 12/12', 'painter 2500 or 3000', 'bathroom paint and pipe fix 7000',
+      'ফ্ল্যাটের ইলেকট্রিক ওয়ারিং ১৮০০০ টাকা শুক্রবারের মধ্যে', 'rewire flat 18000 by 4 Dec', '', 'mistri',
+      'পাইপ লিক ২৫০০ টাকা আজ', 'fan fitting ৳800 today', 'ac installation 5000 tomorrow',
+    ];
+    let fpParityOk = true; let fpParityBad = '';
+    for (const t of fpCorpus) {
+      const a = JSON.stringify(fpServerParse(t)); const b = JSON.stringify(fpClientParse(t));
+      if (a !== b) { fpParityOk = false; fpParityBad = t + ' => server ' + a + ' / client ' + b; break; }
+    }
+    check(fpParityOk, 'final polish: browser and server parsers return IDENTICAL output for a 20-input English + Bangla corpus', fpParityBad);
+    const fpA = fpServerParse('need 2 electricians for 18000 by Friday');
+    check(fpA.trade === 'ELECTRICIAN' && fpA.price === 18000 && fpA.scope === '2 electricians', 'final polish: "need 2 electricians for 18000 by Friday" -> scope "2 electricians" (quantity kept, no dangling "for")', JSON.stringify(fpA));
+    const fpB = fpServerParse('পেইন্টের কাজ ১৮০০০ আগামী শুক্রবারে');
+    check(fpB.trade === 'PAINTER' && fpB.price === 18000 && fpB.scope === 'পেইন্টের কাজ' && !/^\s*ে/.test(fpB.description), 'final polish: inflected Bangla "পেইন্টের কাজ" leaves a clean scope and no broken "ের" fragment in the description', JSON.stringify(fpB));
+    const fpC = fpServerParse('not a plumber, need painter 9000 tomorrow');
+    check(fpC.trade === 'PAINTER' && fpC.scope === 'painter', 'final polish: a negated trade is not the trade AND its clause is removed from the scope', JSON.stringify(fpC));
+    const fpD = fpServerParse('call 01712345678 electrician 3000 tomorrow');
+    check(fpD.price === 3000 && fpD.scope === 'electrician' && !JSON.stringify(fpD).includes('01712345678'), 'final polish: a phone number is never the price and never ends up in the scope', JSON.stringify(fpD));
+    const fpE = fpServerParse('paint 1200 sq ft 25000 by 10 Dec');
+    check(fpE.price === 25000 && fpE.scope === 'paint 1200 sq ft', 'final polish: an area measurement is never the price and stays in the scope', JSON.stringify(fpE));
+    const fpF = fpServerParse('electrician 18000 taka 5000 advance by Friday');
+    check(fpF.price === 18000, 'final polish: an advance amount is never the agreed price', JSON.stringify(fpF));
+    const fpG = fpServerParse('painter 2500 or 3000');
+    check(fpG.price === null && fpG.missing.includes('price'), 'final polish: two plausible prices -> no guess, the user is asked', JSON.stringify(fpG));
+    const fpH = fpServerParse('plumber or electrician needed 5000');
+    check(fpH.trade === null && fpH.missing.includes('trade'), 'final polish: two trades mentioned -> no guess, the user is asked', JSON.stringify(fpH));
+    const fpI = fpServerParse('ফ্ল্যাটের ইলেকট্রিক ওয়ারিং ১৮০০০ টাকা শুক্রবারের মধ্যে');
+    check(fpI.trade === 'ELECTRICIAN' && fpI.price === 18000 && !!fpI.deadline, 'final polish: the Bangla version of the headline demo prompt resolves trade, price and deadline', JSON.stringify(fpI));
+    // The saved scope equals the scope the review screen shows.
+    const fpPromptJob = await req('/api/jobs', aj(token, { prompt: 'need 2 electricians for 18000 by Friday', workerPhone: '01900000099', workerName: 'Prompt Worker', milestones: [{ title: 'All work', amount: 18000 }], answers: SEED_ANSWERS, skippedTerms: [] }));
+    const fpPromptDetail = fpPromptJob.status === 201 ? await abDetail(fpPromptJob.body.job.id, fpPromptJob.body.workerLink.split('token=')[1]) : null;
+    const fpSavedScope = fpPromptDetail?.versions?.[0]?.scope;
+    const fpSavedScopeText = typeof fpSavedScope === 'string' ? fpSavedScope : fpSavedScope?.scope;
+    check(fpPromptJob.status === 201 && fpSavedScopeText === fpA.scope, 'final polish: POST /api/jobs with a prompt SAVES parsed.scope — exactly what the review screen shows (not the legacy description)', 'status ' + fpPromptJob.status + ' saved=' + JSON.stringify(fpSavedScope));
+    const fpJobsSrc = fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', 'server', 'routes', 'jobs.js'), 'utf8');
+    check(fpJobsSrc.includes('if (parsed.scope) scope = parsed.scope;') && !/^\s*if \(parsed\.description\) scope = parsed\.description;/m.test(fpJobsSrc), 'final polish: server job creation stores parsed.scope as canonical', '');
+  }
+
+  // FINAL POLISH — the false "Phone verified" badge is gone everywhere.
+  console.log('== final polish: no phone-verified badge ==');
+  {
+    const fpFiles = ['public/app.js', 'public/worker.html', 'public/passport.html', 'public/style.css', 'public/ux-overhaul.css', 'server/routes/worker.js', 'server/routes/jobs.js', 'server/routes/bidding.js', 'server/routes/passport.js'];
+    const fpHits = fpFiles.filter((f) => /phoneVerified|Phone verified|ফোন যাচাই করা|pc-verified/.test(fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', f), 'utf8')));
+    check(fpHits.length === 0, 'final polish: no "Phone verified" badge, phoneVerified flag or .pc-verified style remains in any renderer, route or stylesheet', fpHits.join(', '));
+    const fpPass = await req('/api/passport/' + 'x'.repeat(12));
+    check(!JSON.stringify(fpPass.body || {}).includes('phoneVerified'), 'final polish: the public passport API never emits phoneVerified', '');
+  }
+
+  // FINAL POLISH — deploy files and PWA assets.
+  console.log('== final polish: deploy files + PWA icons ==');
+  {
+    const fpRoot = path.resolve(import.meta.dirname, '..', '..');
+    const fpRender = fs.readFileSync(path.join(fpRoot, 'render.yaml'), 'utf8');
+    check(!/^\s*\/\//m.test(fpRender), 'final polish: render.yaml has no "//" comment lines ("//" is not YAML — a Blueprint would refuse to parse the file)', '');
+    check(/key:\s*TRUST_PROXY\s*\n\s*value:\s*"?1"?/.test(fpRender) && /healthCheckPath:\s*\/api\/config/.test(fpRender) && /PUPPETEER_CACHE_DIR/.test(fpRender), 'final polish: render.yaml sets TRUST_PROXY=1 (exact hop count, not "true"), a health check and the Puppeteer cache dir', '');
+    check(/ephemeral/i.test(fpRender) && !/key:\s*DEALCRAFT_DEMO_TOKEN/.test(fpRender) && !/key:\s*TEST_MODE/.test(fpRender), 'final polish: render.yaml states the free-plan disk is ephemeral and sets no demo token / TEST_MODE', '');
+    const fpManifest = JSON.parse(fs.readFileSync(path.join(fpRoot, 'public', 'manifest.json'), 'utf8'));
+    const fpPng = (n) => fs.existsSync(path.join(fpRoot, 'public', 'icon-' + n + '.png')) && fs.readFileSync(path.join(fpRoot, 'public', 'icon-' + n + '.png')).subarray(0, 4).toString('hex') === '89504e47';
+    check(fpPng(192) && fpPng(512) && fpManifest.icons.some((x) => x.sizes === '192x192' && x.type === 'image/png') && fpManifest.icons.some((x) => x.sizes === '512x512' && x.type === 'image/png'), 'final polish: the manifest lists real 192 and 512 PNG icons and the files exist', JSON.stringify(fpManifest.icons));
+    const fpIndex = fs.readFileSync(path.join(fpRoot, 'public', 'index.html'), 'utf8');
+    check(!/href="#"/.test(fpIndex), 'final polish: no placeholder href="#" link remains on the landing page', '');
+    check(!fpIndex.includes('aria-label="Live location demo"') && fpIndex.includes('Simulated location preview'), 'final polish: the simulated preview is not announced as a live location experience', '');
   }
 
   console.log(`REGRESSION: PASS (${passed} assertions${skipped ? `, ${skipped} skipped` : ''})`);

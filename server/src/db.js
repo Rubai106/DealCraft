@@ -232,7 +232,8 @@ function init() {
     CREATE TABLE IF NOT EXISTS TripShare (
       token TEXT PRIMARY KEY,
       job_id TEXT NOT NULL REFERENCES Job(id),
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      revoked_at TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_tripshare_job ON TripShare(job_id);
     -- Random public WorkPassport identifier (never a phone number).
@@ -311,6 +312,8 @@ function init() {
   // Migration: Session expiry (older DBs were created without it).
   // Sessions without an expiry are treated as expired by authedUser().
   const sessionCols = db.prepare('PRAGMA table_info(Session)').all().map((c) => c.name);
+  const tripCols = db.prepare('PRAGMA table_info(TripShare)').all().map((c) => c.name);
+  if (!tripCols.includes('revoked_at')) db.exec('ALTER TABLE TripShare ADD COLUMN revoked_at TEXT');
   if (!sessionCols.includes('expires_at')) db.exec('ALTER TABLE Session ADD COLUMN expires_at TEXT');
   // Migration: photo before/after label (BEFORE/AFTER; NULL = unspecified, old photos).
   const photoCols = db.prepare('PRAGMA table_info(Photo)').all().map((c) => c.name);

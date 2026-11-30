@@ -88,7 +88,7 @@
   <p class="small" id="pack-auto-note" hidden></p>
   </div>
   <p class="small" data-i18n="v.disclaimer">DealCraft holds no money. This record is not a legal document. A match means the fingerprint is the one stored for that version; it does not prove who scanned it.</p>
-  <p class="small"><a href="/" data-i18n="v.back">← Back to DealCraft</a></p>
+  <p class="small foot-links"><a href="/" data-i18n="v.back">← Back to DealCraft</a></p>
 </div>
 <script>
 (function(){
@@ -130,7 +130,7 @@
    'v.scanNoCam':{bn:'এই ব্রাউজার ক্যামেরা দিয়ে QR কোড স্ক্যান করতে পারে না — উপরে ফিঙ্গারপ্রিন্ট পেস্ট করুন।',en:'This browser cannot scan QR codes with the camera — paste the fingerprint above instead.'},
    'v.scanCamOff':{bn:'ক্যামেরা পাওয়া যাচ্ছে না — ক্যামেরার অনুমতি দেখুন, বা উপরে ফিঙ্গারপ্রিন্ট পেস্ট করুন।',en:'Camera unavailable — check the camera permission, or paste the fingerprint above instead.'},
    'v.currentBtn':{bn:'বর্তমান সংস্করণ (V{n}) দেখুন',en:'View the current version (V{n})'},
-   'v.packAutoFail':{bn:'QR থেকে প্যাকটি স্বয়ংক্রিয়ভাবে আনা যায়নি — নিচে JSON পেস্ট করুন বা ফাইল আপলোড করুন।',en:'The pack could not be fetched automatically from the QR — paste the JSON below or upload the file.'},
+   'v.packAutoFail':{bn:'এই রেকর্ডের পূর্ণ ইতিহাস শুধু হায়ারার ও ওয়ার্কার দেখতে পারেন। নিজে মিলিয়ে দেখতে ResolvePack JSON ফাইলটি আপলোড করুন — যাচাই হয় আপনার ব্রাউজারেই, আমাদের সার্ভারে কিছু পাঠানো হয় না।',en:'The full history of a record is visible only to its hirer and worker. To check it yourself, upload your ResolvePack JSON file — the check runs in your own browser and nothing is sent to our server.'},
    /* P1-4: placeholders, result-row labels and pack strings — every
       label the page renders, in both languages. */
    'v.fpPh':{bn:'ফিঙ্গারপ্রিন্ট পেস্ট করুন (SHA-256)',en:'Paste a fingerprint (SHA-256)'},
@@ -230,17 +230,12 @@
         result.textContent=vT('v.matchSuperseded').replace('{n}',String(data.currentVersion));
         result.className='verdict ok';
         detail.textContent=vT('v.supersededDetail').replace('{cur}',String(data.currentVersion)).replace('{price}',vNum(data.currentPrice));
-        /* V4: one primary button to the current version. Its fingerprint
-           comes from /api/verify-pack (the current version row) — the
-           /api/verify response carries no fingerprint for it. */
-        if(cur){
-          fetch('/api/verify-pack?fp='+encodeURIComponent(fp)).then(function(r){return r.json();}).then(function(pack){
-            if(!pack||!pack.versions)return;
-            var cv=pack.versions.filter(function(v){return v.version_no===data.currentVersion;})[0];
-            if(!cv||!cv.fingerprint)return;
-            cur.hidden=false;
-            cur.innerHTML='<a href="/verify?fp='+encodeURIComponent(cv.fingerprint)+'" style="display:block;text-align:center;text-decoration:none;padding:12px 18px;border:2px solid #111;background:#FF5A1F;color:#fff;font-weight:700">'+esc(vT('v.currentBtn').replace('{n}',String(data.currentVersion)))+'</a>';
-          }).catch(function(){/* no current-version button — the verdict above still stands */});
+        /* One primary button to the current version. Its fingerprint comes
+           from the /api/verify response itself (currentFingerprint) — no
+           pack fetch, so nothing party-only is requested here. */
+        if(cur&&data.currentFingerprint){
+          cur.hidden=false;
+          cur.innerHTML='<a href="/verify?fp='+encodeURIComponent(data.currentFingerprint)+'" style="display:block;text-align:center;text-decoration:none;padding:12px 18px;border:2px solid #111;background:#FF5A1F;color:#fff;font-weight:700">'+esc(vT('v.currentBtn').replace('{n}',String(data.currentVersion)))+'</a>';
         }
       }else if(confirmed){
         result.textContent=vT('v.matchCurrent').replace('{n}',String(data.versionNo));
@@ -496,25 +491,24 @@
     packToggle.setAttribute('aria-expanded',open?'true':'false');
   }
   packToggle.addEventListener('click',function(){setPackOpen(packSection.hidden);});
+  /* The full history is party-only (it contains phone numbers inside
+     event actors). A signed-in hirer/worker on this device gets the local
+     recompute automatically; everyone else sees the plain server verdict
+     above, plus this collapsed "check it yourself" section where they can
+     upload a ResolvePack JSON — recomputed in this browser, never sent. */
   (function autoPack(){
     if(!fp||!validFp(fp))return;
-    fetch('/api/verify-pack?fp='+encodeURIComponent(fp)).then(function(r){return r.json();}).then(function(d){
-      if(!d||!Array.isArray(d.events)||!d.versions){
-        var note=document.getElementById('pack-auto-note');
-        if(note){note.hidden=false;note.textContent=vT('v.packAutoFail');}
-        setPackOpen(true);return;
-      }
-      /* verify-pack returns {jobId, versions, events, chainHead} — no
-         job row. renderPack only needs current_version + status. */
+    var tok=null;try{tok=localStorage.getItem('dc_token');}catch(e){}
+    var note=document.getElementById('pack-auto-note');
+    function noAuto(){if(note){note.hidden=false;note.textContent=vT('v.packAutoFail');}}
+    if(!tok){noAuto();return;}
+    fetch('/api/verify-pack?fp='+encodeURIComponent(fp),{headers:{Authorization:'Bearer '+tok}}).then(function(r){return r.json();}).then(function(d){
+      if(!d||!Array.isArray(d.events)||!d.versions){noAuto();return;}
       var pack={job:{current_version:d.versions.length?d.versions[d.versions.length-1].version_no:1,status:'—'},
         versions:d.versions,events:d.events,chainHead:d.chainHead};
       setPackOpen(true);
       runPack(pack);
-    }).catch(function(){
-      var note2=document.getElementById('pack-auto-note');
-      if(note2){note2.hidden=false;note2.textContent=vT('v.packAutoFail');}
-      setPackOpen(true);
-    });
+    }).catch(noAuto);
   })();
   document.getElementById('lang-bn').addEventListener('click',function(){vLang='bn';vApplyLang();});
   document.getElementById('lang-en').addEventListener('click',function(){vLang='en';vApplyLang();});

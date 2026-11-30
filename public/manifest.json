@@ -1,1 +1,33 @@
-{"background_color":"#000000","description":"Bangla-first mutually confirmed digital work record for informal jobs.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"512x512","src":"icon.svg","type":"image/svg+xml"}],"lang":"en","name":"DealCraft","orientation":"portrait","scope":"./","short_name":"DealCraft","start_url":"index.html","theme_color":"#000000"}
+{
+  "background_color": "#000000",
+  "description": "DealCraft turns a phone-call agreement for a job into a work record both sides confirm. English and Bangla.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "/",
+  "lang": "en",
+  "name": "DealCraft",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "DealCraft",
+  "start_url": "index.html",
+  "theme_color": "#000000"
+}

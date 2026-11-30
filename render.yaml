@@ -1,26 +1,60 @@
-// DealCraft — Render deploy (Claude review 4, item 2).
-// Native Node service. Puppeteer downloads Chrome into the project
-// cache dir at build time (.puppeteerrc.cjs); PUPPETEER_CACHE_DIR points
-// at the same dir so the runtime launch finds it — without this, the
-// ResolvePack PDF silently falls back to PDFKit, which renders Bangla
-// conjuncts incorrectly while still returning HTTP 200.
-//
-// PUBLIC_BASE_URL: REPLACE with the real service URL after the first
-// deploy (e.g. https://dealcraft.onrender.com). Do NOT set
-// DEALCRAFT_DEMO_TOKEN on the deployed site (the client never sends it —
-// jurors would get "demo off") and never set TEST_MODE.
+# DealCraft — Render deploy.
+#
+# NOTE (final polish 2026-11-29): the previous version of this file used
+# "//" comment lines, which are NOT valid YAML — a Render Blueprint would
+# have refused to parse it. Comments here use "#".
+#
+# Native Node service. Puppeteer downloads Chrome into the project cache
+# dir at build time (.puppeteerrc.cjs) and PUPPETEER_CACHE_DIR points at
+# the same dir, so the runtime launch finds it. Without that, the
+# ResolvePack PDF silently falls back to PDFKit, which renders Bangla
+# conjuncts incorrectly while still returning HTTP 200.
+#
+# STORAGE — read this before relying on the deployed site:
+#   * The free plan has an EPHEMERAL filesystem. The SQLite file and the
+#     uploaded photos are lost on every restart, redeploy and spin-down.
+#     That is acceptable for the per-visitor guided demo (it re-seeds),
+#     and it is NOT durable storage. Do not describe it as such.
+#   * For durable data, use a paid plan, uncomment the `disk` block and
+#     the two DEALCRAFT_*_DIR variables below (both point INTO the disk).
+#
+# PROXY — TRUST_PROXY is set to 1: Render terminates TLS at one proxy
+# hop, so rate limits and the demo seed cap must key on the client IP
+# that proxy forwards. Verify after the first deploy (trigger the rate
+# limit from two networks, or read req.ip in a log line) — do not assume.
+#
+# PUBLIC_BASE_URL: REPLACE with the real service URL after the first
+# deploy (e.g. https://dealcraft.onrender.com). Do NOT set
+# DEALCRAFT_DEMO_TOKEN on the deployed site (the client never sends it,
+# so visitors would get "demo off") and never set TEST_MODE.
 services:
   - type: web
     name: dealcraft
-    env: node
+    runtime: node
+    plan: free
     buildCommand: npm ci
     startCommand: npm start
+    healthCheckPath: /api/config
+    autoDeploy: false
     envVars:
+      - key: NODE_VERSION
+        value: "24"
       - key: NODE_ENV
         value: production
       - key: DEMO_MODE
-        value: 'true'
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
       - key: PUPPETEER_CACHE_DIR
         value: .cache/puppeteer
       - key: PUBLIC_BASE_URL
         value: https://dealcraft.onrender.com
+      # Paid plan only (with the disk block below):
+      # - key: DEALCRAFT_DATA_DIR
+      #   value: /var/data/dealcraft/data
+      # - key: DEALCRAFT_UPLOADS_DIR
+      #   value: /var/data/dealcraft/uploads
+    # disk:
+    #   name: dealcraft-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

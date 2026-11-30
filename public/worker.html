@@ -47,6 +47,8 @@ body.worker-page .job-row .m{font-size:14px;letter-spacing:0;text-transform:none
 body.worker-page .notice{font-size:16px}
 body.worker-page .small{font-size:16px}
 body.worker-page .record table{font-size:16px}
+body.worker-page .record th{font-size:14px;letter-spacing:0;text-transform:none}
+body.worker-page .pc-fact span{font-size:13px;letter-spacing:0;text-transform:none}
 body.worker-page .notice{padding:12px 14px;margin:10px 0}
 body.worker-page .record{padding:12px 0;margin:10px 0}
 body.worker-page .record td,body.worker-page .record th{padding:7px 4px}
@@ -220,7 +222,7 @@ input[type=checkbox]{min-height:0}
     <a class="big-btn ghost" id="w-close-call" href="tel:" hidden data-i18n="w.callHirer">Call hirer</a>
   </section>
 
-  <p class="small"><a href="index.html" data-i18n="w.homeLink">DealCraft home</a> · <a href="passport.html">WorkPassport</a></p>
+  <p class="small foot-links"><a href="index.html" data-i18n="w.homeLink">DealCraft home</a><a href="passport.html">WorkPassport</a></p>
   </div>
 </main>
 <script src="read-aloud.js"></script>
@@ -286,7 +288,6 @@ var WI18N={
  'w.myJobs':{bn:'আমার কাজ',en:'My jobs'},
  'w.myJobsEmpty':{bn:'এখনো কোনো কাজ নেই।',en:'No jobs yet.'},
  'w.callHirer':{bn:'হায়ারারকে কল করুন',en:'Call hirer'},
- 'w.profileVerified':{bn:'✓ ফোন যাচাই করা',en:'✓ Phone verified'},
  'w.profileSample':{bn:'নমুনা প্রোফাইল',en:'Sample profile'},
  'w.profileJobs':{bn:'সম্পন্ন কাজ',en:'Completed jobs'},
  'w.profileHirers':{bn:'আলাদা হায়ারার',en:'Distinct hirers'},
@@ -390,7 +391,6 @@ function wRenderProfileCard(p,isDemo){
   +'<div class="pc-main">'
   +'<h3 class="pc-name">'+esc(name)+'</h3>'
   +'<p class="pc-trade">'+esc(trade)+'</p>'
-  +'<span class="pill pill-orange pc-verified">'+esc(L('w.profileVerified'))+'</span>'
   +(isDemo?'<span class="pill pill-grey pc-sample">'+esc(L('w.profileSample'))+'</span>':'')
   +'<div class="pc-facts">'
   +(jobs===0

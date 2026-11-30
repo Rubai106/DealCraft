@@ -177,11 +177,11 @@ var I18N={
 'trade.plumber':{bn:'প্লাম্বার',en:'PLUMBER'},
 'card.ghostVer':{bn:'V1 · বাতিল',en:'V1 · SUPERSEDED'},
 'card.fp':{bn:'SHA-256 ফিঙ্গারপ্রিন্ট',en:'SHA-256 FINGERPRINT'},
-'card.illustrative':{bn:'উদাহরণমূলক রেকর্ড',en:'Illustrative record'},
+'card.illustrative':{bn:'নমুনা রেকর্ড — উদাহরণ, আসল গ্রাহক নয়',en:'Sample record — illustrative, not a real customer'},
+'card.v1Kept':{bn:'V1 · অক্ষত আছে',en:'V1 · kept intact'},
+'card.changeLine':{bn:'+৳২,০০০ · দুটি বাড়তি পয়েন্ট · দুজনেই মেনেছেন',en:'+৳2,000 · two extra points · accepted by both sides'},
 'card.mainVer':{bn:'V2 · চালু',en:'V2 · ACTIVE'},
 'card.foot':{bn:'V1 অক্ষত আছে · OTP-তে নিশ্চিত',en:'V1 KEPT INTACT · OTP-CONFIRMED'},
-'chip.pay':{bn:'৳5,000 পেয়েছি — ওয়ার্কার · PayProof',en:'৳5,000 received — Worker · PayProof'},
-'chip.otp':{bn:'✓ দুজনেই OTP নিশ্চিত করেছেন',en:'✓ Both confirmed by OTP'},
 'demo.scope':{bn:'পুরো ফ্ল্যাটের রিওয়্যারিং · ২৪ পয়েন্ট',en:'Full flat rewiring · 24 points'},
 'card.photoNote':{bn:'ছবি · মাইলস্টোন সম্পূর্ণ',en:'PHOTO · MILESTONE COMPLETE'},
 'card.changeNote':{bn:'⇄ +৳2,000 · ChangeLock — আরও ২ পয়েন্ট · প্রস্তাব, জোর নয়',en:'⇄ +৳2,000 · ChangeLock — TWO EXTRA POINTS · PROPOSED, NOT FORCED'},
@@ -262,7 +262,6 @@ var I18N={
 'trip.share':{bn:'লাইভ ট্রিপ শেয়ার করুন ↗',en:'Share live trip ↗'},
 'trip.linkLabel':{bn:'লাইভ ট্রিপ লিংক',en:'Live trip link'},
 'trip.linkReady':{bn:'লাইভ ট্রিপ লিংক তৈরি — উপরের লিংকটি ব্যবহার করুন।',en:'Live trip link ready — use the link above.'},
-'profile.verified':{bn:'✓ ফোন যাচাই করা',en:'✓ Phone verified'},
 'profile.sample':{bn:'নমুনা প্রোফাইল',en:'Sample profile'},
 'profile.jobs':{bn:'সম্পন্ন কাজ',en:'Completed jobs'},
 'profile.hirers':{bn:'আলাদা হায়ারার',en:'Distinct hirers'},
@@ -689,8 +688,7 @@ function showSuccessCheck(){
 /* ---------- worker profile card (shared renderer) ----------
    One renderer, used on the job page (hirer view), the bidding pick
    screen, and — as an identical inline copy — worker.html and
-   passport.html. Verified facts only: name, trade, "Phone verified"
-   badge (OTP-confirmed), mutually-closed completed jobs, distinct
+   passport.html. Facts only: name, trade, mutually-closed completed jobs, distinct
    hirers, member since. No phone number, no stars, no scores. No photo
    upload exists: photoUrl is null until a photo is ever present, and
    the card then renders a bold initials tile. */
@@ -715,7 +713,6 @@ function renderProfileCard(p,opts){
   +'<div class="pc-main">'
   +'<h3 class="pc-name">'+esc(name)+'</h3>'
   +'<p class="pc-trade">'+esc(trade)+'</p>'
-  +'<span class="pill pill-orange pc-verified">'+esc(t('profile.verified'))+'</span>'
   +(opts.isDemo?'<span class="pill pill-grey pc-sample">'+esc(t('profile.sample'))+'</span>':'')
   +'<div class="pc-facts">'
   +'<div class="pc-fact"><b>'+esc(jobs)+'</b><span>'+esc(t('profile.jobs'))+'</span></div>'
@@ -728,7 +725,7 @@ function renderProfileCard(p,opts){
 function bidProfile(bd,trade){
  if(bd&&bd.workerProfile)return bd.workerProfile;
  var pass=(bd&&bd.passport)||{};
- return {name:(bd&&bd.workerName)||null,trade:trade||null,photoUrl:null,phoneVerified:true,
+ return {name:(bd&&bd.workerName)||null,trade:trade||null,photoUrl:null,
   completedJobs:pass.completedJobs!=null?pass.completedJobs:0,
   distinctHirers:pass.distinctHirers!=null?pass.distinctHirers:0,memberSince:null};
 }
@@ -806,24 +803,9 @@ function initStagger(){
  groups.forEach(function(g){obs.observe(g);});
 }
 function initHeroTilt(){
- var scene=$('hero-scene'), tilt=$('hero-tilt'); if(!scene||!tilt)return;
- if(RM)return;
- if(window.matchMedia('(pointer: fine)').matches){
-  var tx=0,ty=0,cx=0,cy=0,raf=null;
-  document.querySelector('.hero').addEventListener('pointermove',function(ev){
-   var r=scene.getBoundingClientRect();
-   tx=Math.max(-6,Math.min(6,((ev.clientX-(r.left+r.width/2))/r.width)*12));
-   ty=Math.max(-6,Math.min(6,((ev.clientY-(r.top+r.height/2))/r.height)*12));
-   if(!raf)raf=requestAnimationFrame(function loop(){
-    cx+=(tx-cx)*0.12; cy+=(ty-cy)*0.12;
-    tilt.style.transform='rotateY('+(-8+cx).toFixed(2)+'deg) rotateX('+(4-cy).toFixed(2)+'deg)';
-    if(Math.abs(tx-cx)>0.05||Math.abs(ty-cy)>0.05)raf=requestAnimationFrame(loop);else raf=null;
-   });
-  });
-  scene.addEventListener('pointerleave',function(){tx=0;ty=0;});
- }else{
-  tilt.classList.add('idle-float');
- }
+ /* Final polish 2026-11-29: the record card is flat. The pointer-driven
+    rotateY/rotateX tilt (and idle float) is gone — it pushed the card past
+    the viewport at 1024/1280px and added motion with no meaning. */
 }
 /* P1: journey card state machine — driven by the existing scroll logic. */
 var journeyState=-1;
@@ -1556,7 +1538,7 @@ function renderDetail(job){
  if(cn)cn.textContent=(lang==='bn'?'এখন: ':'Now: ')+ver+' · '+taka(price)+' · '+(lang==='bn'?'শেষ তারিখ ':'Deadline ')+(deadline?fmtDate(deadline):'—');
  $('detail-meta').textContent=ver+' · '+taka(price)+' · '+(deadline?fmtDate(deadline):'—')+' · '+jobPhone(job);
  var pills=''; if(job.status)pills+='<span class="pill pill-orange">'+esc(statusLabel(job.status))+'</span>';
- if(job.workerLink)pills+='<span class="pill"><a href="'+esc(job.workerLink)+'" target="_blank" rel="noopener">'+esc(t('detail.workerLinkLabel'))+'</a></span>';
+ if(job.workerLink)pills+='<span class="pill"><a href="'+esc(job.workerLink)+'">'+esc(t('detail.workerLinkLabel'))+'</a></span>';
  var miss=job.missingTerms||(lv&&lv.scope?lv.scope.skippedTerms:[])||[];
  if(miss.length)pills+='<span class="pill pill-orange">'+esc(t('detail.missingPill'))+': '+miss.length+'</span>';
  $('detail-pills').innerHTML=pills;

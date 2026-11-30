@@ -4,7 +4,7 @@
 const express = require('express');
 const path = require('node:path');
 const QRCode = require('qrcode');
-const { db, now, fingerprint, newId, PUBLIC_DIR, err, baseUrl, getJob, getCurrentVersion, parseScopeJson, workerTokenForJob, getOrCreateProfileId, profilePhone, passportData, verifyChain } = require('../src/shared');
+const { db, now, fingerprint, newId, PUBLIC_DIR, err, baseUrl, getJob, getCurrentVersion, parseScopeJson, workerTokenForJob, authedUser, getOrCreateProfileId, profilePhone, passportData, verifyChain } = require('../src/shared');
 const router = express.Router();
 
 
@@ -73,6 +73,9 @@ router.get('/api/verify', (req, res) => {
     isCurrentVersion: isCurrent,
     currentVersion: job ? job.current_version : null,
     currentPrice: current ? current.price : null,
+    // Additive: the current version's own fingerprint, so the verify page
+    // can offer "open the current version" without touching the pack.
+    currentFingerprint: current ? current.fingerprint : null,
     scope: typeof scope.scope === 'string' ? scope.scope : '',
     milestones: Array.isArray(scope.milestones) ? scope.milestones : [],
     confirmedByBothSides: !!job && (job.status === 'ACTIVE' || job.status === 'CLOSED'),
@@ -87,17 +90,21 @@ router.get('/api/verify', (req, res) => {
 });
 
 // ---------------------------------------------------------------- verify-pack
-// Public pack fetch for the verify page: given a fingerprint from a QR
-// code, return the bare material the page needs to recompute the hash
-// chain in the browser — and nothing else. No job row (no worker phone),
-// no payments, no photos, no disputes. The lookup accepts a full
-// 64-hex fingerprint or a unique 8+ hex prefix, exactly like /api/verify.
-// NOTE on events: each event is returned verbatim (type, actor,
-// payload_json, created_at, hash) because the chain hash is computed
-// over exactly those fields — redacting the actor would make the chain
-// unrecomputable. Actor strings are 'hirer:<phone>' / 'worker:<phone>',
-// so this endpoint does expose phones inside the event log, as the
-// ResolvePack JSON already does; it exposes no other phone field.
+// Full event history for local chain recomputation — JOB PARTIES ONLY.
+// (Final polish 2026-11-29, P0 privacy fix.) Each event is returned
+// verbatim (type, actor, payload_json, created_at, hash) because the
+// chain hash is computed over exactly those fields: redacting the actor
+// would make the chain unrecomputable. Actor strings are
+// 'hirer:<phone>' / 'worker:<phone>', so this endpoint must never answer
+// an anonymous caller who merely holds a fingerprint (a QR code on a
+// printed ResolvePack is a bearer value). Anonymous callers get the safe
+// verdict from /api/verify (match, version state, status, chain validity
+// — no phone number anywhere). A stranger who wants to check a pack
+// themselves uploads the ResolvePack JSON into the verify page, which
+// recomputes the chain in their own browser and sends nothing.
+// The lookup accepts a full 64-hex fingerprint or a unique 8+ hex prefix,
+// exactly like /api/verify. A known fingerprint with no party credential
+// is a 401 with no job information; an unknown one stays {match:false}.
 router.get('/api/verify-pack', (req, res) => {
   const fp = req.query.fp;
   if (!fp || typeof fp !== 'string') return err(res, 400, 'fp (fingerprint) is required');
@@ -119,6 +126,15 @@ router.get('/api/verify-pack', (req, res) => {
     });
   }
   if (!row) return res.json({ match: false, fingerprint: fp });
+  // Party check: the hirer's session, the worker's session, or the
+  // worker's per-job link token for THIS job.
+  const job = getJob(row.job_id);
+  const user = authedUser(req);
+  const isParty = !!job && (
+    (user && (user.id === job.hirer_id || user.phone === job.worker_phone))
+    || !!workerTokenForJob(req, job.id)
+  );
+  if (!isParty) return err(res, 401, 'only the hirer or worker on this record can fetch its full history — use the verify page and upload your ResolvePack JSON to check it in your own browser');
   const versions = db.prepare('SELECT * FROM JobVersion WHERE job_id = ? ORDER BY version_no ASC').all(row.job_id)
     .map((v) => ({ ...v, scope: parseScopeJson(v) }));
   const events = db.prepare('SELECT * FROM Event WHERE job_id = ? ORDER BY id ASC').all(row.job_id);
@@ -195,7 +211,6 @@ router.get('/api/passport/:profileId', (req, res) => {
       name: data.workerName || null,
       trade: (data.trades && data.trades[0]) || null,
       photoUrl: null,
-      phoneVerified: true,
       completedJobs: data.completedJobs,
       distinctHirers: data.distinctHirers,
       memberSince,

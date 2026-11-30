@@ -75,3 +75,22 @@ simulated call was live.
 
 Screenshots from the QA passes are kept in a local QA archive outside
 the repo (not committed).
+
+
+## Final polish 2026-11-29 — landing page
+
+The landing hero was reworked, not re-skinned: the 3D rotateY/rotateX
+tilt, the ghost V1 card, the floating pill chips and the pointer-tilt
+script are gone. The sample record is a flat printed work record with V1
+struck through inside it, the accepted +৳2,000 change, and the balance,
+labelled as a sample. Measured at 320, 360, 375, 390, 430, 768, 1024,
+1280, 1440 and 1920px: no horizontal overflow (it was 1289px on a 1280px
+screen and 1094px at 1024px). The headline no longer clips (the `h1`
+reveal animation keeps `overflow:hidden`, so it now has bottom padding and
+a looser Bangla line-height). The three `href="#"` placeholders are gone.
+The phone landing is no longer forced into one viewport: it scrolls
+naturally, with the headline, primary action and prompt box in the first
+screen and the sample record below. The simulated-location player is
+labelled as a preview for assistive tech. Not done in this pass: the
+other screens, a full CSS consolidation (style.css + ux-overhaul.css are
+still layered), and designed empty states for every list.

@@ -125,7 +125,6 @@ var PI18N={
  'p.sub':{bn:'WORKPASSPORT · দুই পক্ষের নিশ্চিত করা কাজ',en:'WORKPASSPORT · MUTUALLY CONFIRMED WORK'},
  'p.foot':{bn:'DEALCRAFT · কাজের রেকর্ড',en:'DEALCRAFT · WORK RECORD'},
  'p.home':{bn:'DealCraft হোম',en:'DealCraft home'},
- 'p.profileVerified':{bn:'✓ ফোন যাচাই করা',en:'✓ Phone verified'},
  'p.profileSample':{bn:'নমুনা প্রোফাইল',en:'Sample profile'},
  'p.profileJobs':{bn:'সম্পন্ন কাজের রেকর্ড',en:'Completed work records'},
  'p.profileHirers':{bn:'আলাদা হায়ারার',en:'Distinct hirers'},
@@ -190,7 +189,6 @@ function pRenderProfileCard(p,isDemo){
   +'<div class="pc-main">'
   +'<h3 class="pc-name">'+esc(name)+'</h3>'
   +'<p class="pc-trade">'+esc(trade)+'</p>'
-  +'<span class="pill pill-orange pc-verified">'+esc(L('p.profileVerified'))+'</span>'
   +(isDemo?'<span class="pill pill-grey pc-sample">'+esc(L('p.profileSample'))+'</span>':'')
   +'<div class="pc-facts">'
   +'<div class="pc-fact"><b>'+esc(jobs)+'</b><span>'+esc(L('p.profileJobs'))+'</span></div>'
@@ -251,7 +249,7 @@ async function load(){
   var p=d.passport||d;
   /* Profile card above the ID card, from the workerProfile on this
      same response (falls back to the passport fields if absent). */
-  pLastProfile=d.workerProfile||{name:p.workerName||null,trade:(p.trades&&p.trades[0])||null,photoUrl:null,phoneVerified:true,completedJobs:p.completedJobs,distinctHirers:p.distinctHirers,memberSince:d.memberSince||null};
+  pLastProfile=d.workerProfile||{name:p.workerName||null,trade:(p.trades&&p.trades[0])||null,photoUrl:null,completedJobs:p.completedJobs,distinctHirers:p.distinctHirers,memberSince:d.memberSince||null};
   /* A profile whose counted entries are all demo jobs is a sample:
      the API carries isDemo at the top level (the workerProfile shape
      is pinned to 7 fields), so the card is labelled "Sample profile". */

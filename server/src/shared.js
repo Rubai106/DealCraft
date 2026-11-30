@@ -546,6 +546,16 @@ function getLocationShare(jobId) {
 function clearLocation(jobId) {
   db.prepare('DELETE FROM LocationShare WHERE job_id = ?').run(jobId);
   db.prepare('DELETE FROM LocationTrail WHERE job_id = ?').run(jobId);
+  // Final polish 2026-11-29: ending a sharing session (worker stop, job
+  // close, dispute opened) also revokes every shared live-trip link for
+  // the job. A link is a bearer URL; it must never come back to life when
+  // sharing resumes — re-sharing needs a freshly minted link.
+  revokeTripShares(jobId);
+}
+
+// Revoke every still-active TripShare token of a job (idempotent).
+function revokeTripShares(jobId) {
+  db.prepare('UPDATE TripShare SET revoked_at = ? WHERE job_id = ? AND revoked_at IS NULL').run(now(), jobId);
 }
 
 function jobSite(job) {
@@ -1088,6 +1098,7 @@ module.exports = {
   haversineKm,
   getLocationShare,
   clearLocation,
+  revokeTripShares,
   jobSite,
   recentSpeedKmh,
   locationView,
