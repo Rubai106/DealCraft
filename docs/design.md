@@ -92,5 +92,28 @@ The phone landing is no longer forced into one viewport: it scrolls
 naturally, with the headline, primary action and prompt box in the first
 screen and the sample record below. The simulated-location player is
 labelled as a preview for assistive tech. Not done in this pass: the
-other screens, a full CSS consolidation (style.css + ux-overhaul.css are
-still layered), and designed empty states for every list.
+other screens and a full rule-level CSS clean-up.
+
+
+## Follow-up pass (same day) — stylesheet merge, empty states, walkthrough fixes
+
+- **One stylesheet.** `ux-overhaul.css` was merged into `style.css` in the
+  same cascade order (appended after the base rules), the five `<link>`
+  tags and the service-worker shell list were updated, and the SW cache
+  was bumped to `dealcraft-v4` so installed copies drop the deleted file.
+  A before/after screenshot diff of landing, worker, verify, My Jobs and
+  passport (EN + BN, 390 and 1440px) was used to prove the merge changed no
+  pixels. No exact-duplicate rule blocks existed, so nothing else was
+  removed; a rule-level clean-up (unused selectors) is still open.
+- **Empty states** are one component (`.empty-state` + `emptyState(key)`):
+  My Jobs, worker jobs, payments, milestones, photos, disputes and the
+  location panel. Each says what is missing, why or what to do, and offers
+  the next action where there is one.
+- **Walkthrough findings fixed:** hirer photos were a 401 (an `<img>`
+  cannot send a Bearer token) — now fetched with the token; CSP now allows
+  `blob:` images (worker photo preview and client-side compression were
+  blocked); the unpaid-fee message is a designed notice with an action;
+  "Missing: N" (explicitly skipped terms) now reads "Not included: N";
+  primary controls were 10–12px mono caps and are 15–16px sentence case;
+  the sticky action bar no longer covers the Confirm button; the worker
+  gets a Bangla message when a hirer-only close cannot join WorkPassport.

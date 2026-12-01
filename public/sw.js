@@ -1,11 +1,11 @@
 /* DealCraft service worker — cache the app shell for offline viewing. API responses are never cached. */
-var CACHE='dealcraft-v3';
+var CACHE='dealcraft-v4';
 /* Fonts are NOT in SHELL: public/fonts/ is not shipped with the app
    (the self-hosted woff2 files are deployed separately), and
    cache.addAll fails ATOMICALLY — one missing file left the whole shell
    uncached and offline broken. Fonts runtime-cache through the fetch
    handler below the first time the page loads them. */
-var SHELL=['./','index.html','style.css','ux-overhaul.css','fonts.css','app.js','worker.html','passport.html','verify.html','trip.html','manifest.json','icon.svg'];
+var SHELL=['./','index.html','style.css','fonts.css','app.js','worker.html','passport.html','verify.html','trip.html','manifest.json','icon.svg'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(SHELL);}).then(function(){return self.skipWaiting();}).catch(function(){}));
 });

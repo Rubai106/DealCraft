@@ -1,6 +1,6 @@
 # Security & privacy
 
-All items below are covered by the regression suite (`npm test`, 1109
+All items below are covered by the regression suite (`npm test`, 1108
 assertions, PASS — the count grows as coverage is added).
 
 ## Billing

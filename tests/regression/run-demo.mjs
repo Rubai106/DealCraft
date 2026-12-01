@@ -2073,7 +2073,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     // 612 after the dotenv fix); this check runs
     // mid-suite (live count here was 526 before it), so it pins only
     // that the README states the final total, not the live count.
-    const EXPECTED_COUNT = 1109; // final measured total, FINAL POLISH + WORKER LINK 2026-11-30 (+1: same-tab worker link; 1108 FINAL POLISH 2026-11-29 (+43: verify-pack privacy, trip revocation, parser scope, no-badge, landing, render.yaml, PWA icons, readability; 1065 6TH REVIEW 2026-11-29 (+25: 10 parser, 8 sample-profile, 7 copy fixes; 1040 CLAUDE REVIEW 2026-11-29 (+26: 11 parser+confirm, 1 SMS no-UUID, 2 PDF engine, 4 seed cap, 5 demo purge, 3 hero/worker type; 1014 REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
+    const EXPECTED_COUNT = 1120; // final measured total, FINAL POLISH 2 2026-12-01 (+1: same-tab worker link re-applied on the 1119 polish; 1119 FINAL POLISH 2026-11-29 (+54 incl. 11 in the follow-up pass); previously 1065, 6TH REVIEW 2026-11-29 (+25: 10 parser, 8 sample-profile, 7 copy fixes; 1040 CLAUDE REVIEW 2026-11-29 (+26: 11 parser+confirm, 1 SMS no-UUID, 2 PDF engine, 4 seed cap, 5 demo purge, 3 hero/worker type; 1014 REVIEW FIXES 2026-11-29 (+30: 5 parser, 2 strip/hero, 1 receipt, 2 orphan/first-paint, 20 Phases 1/2/4/6 file+API checks; 984 LABEL FIX 2026-11-28; 983 WORKER 401 FIX 2026-11-28; 980 test isolation; 973 CORRECTION BRIEF 2026-11-28; 871 FIX BRIEF 2026-11-28; 855 improvement pass; 783 after the map fix; 782 after trim verification; 612 pre-trim)
     const p1Readme = fs.readFileSync(path.resolve(ROOT_P1, 'README.md'), 'utf8');
     check(p1Readme.includes(EXPECTED_COUNT + ' assertions'), 'part 1: README shows the true assertion count (live count at this point: ' + passed + ', final suite total: ' + EXPECTED_COUNT + ')');
   }
@@ -2304,7 +2304,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
 
   // File checks (suite style: read the file, assert on its content).
   const swD = fs.readFileSync(path.resolve(ROOT_D, 'public', 'sw.js'), 'utf8');
-  check(swD.includes("CACHE='dealcraft-v3'"), 'agent D: SW cache version bumped (old cached API responses are purged)');
+  check(swD.includes("CACHE='dealcraft-v4'"), 'agent D: SW cache version bumped (old cached API responses are purged)');
   check(!swD.includes('/api/jobs/'), 'agent D: SW no longer caches /api/jobs/ records');
   check(swD.includes("indexOf('/api/')===0"), 'agent D: SW is network-only for /api/* (early return, never cached)');
   const appJsD = fs.readFileSync(path.resolve(ROOT_D, 'public', 'app.js'), 'utf8');
@@ -4276,7 +4276,13 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     {
       const impRuleRe = /([^{}]+)\{([^{}]*)\}/g;
       let impM;
-      while ((impM = impRuleRe.exec(impCss))) {
+      // style.css now also carries the merged UX layer (the former
+      // ux-overhaul.css). This check has always covered the BASE sheet only;
+      // the UX layer's white light-card surfaces (.job-row, .record, form
+      // fields on the light app) were never in its scope, so scan the base
+      // part — everything before the merge marker — exactly as before.
+      const impCssBase = impCss.slice(0, Math.max(0, impCss.lastIndexOf('/*', impCss.indexOf('UX layer (merged from ux-overhaul.css'))) || impCss.length);
+      while ((impM = impRuleRe.exec(impCssBase))) {
         if (/background\s*:\s*#fff(?![0-9a-f])/i.test(impM[2])) impWhiteSel.push(impM[1].trim().replace(/\s+/g, ' '));
       }
     }
@@ -4575,7 +4581,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     const rfIndexHtml = fs.readFileSync(path.join(rfRoot, 'public', 'index.html'), 'utf8');
     const rfWorkerHtml = fs.readFileSync(path.join(rfRoot, 'public', 'worker.html'), 'utf8');
     const rfStyleCss = fs.readFileSync(path.join(rfRoot, 'public', 'style.css'), 'utf8');
-    const rfUxCss = fs.readFileSync(path.join(rfRoot, 'public', 'ux-overhaul.css'), 'utf8');
+    const rfUxCss = fs.readFileSync(path.join(rfRoot, 'public', 'style.css'), 'utf8');
     const rfSuiteSrc = fs.readFileSync(path.join(rfRoot, 'tests', 'regression', 'run-demo.mjs'), 'utf8');
     // Phase 1: the OTP field is cleared whenever a new code is requested
     // (login submit success), not only on resend.
@@ -4633,7 +4639,12 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     check(rfAppJs.includes("['hire-bids','btn-bid-post','btn-find-work'].forEach(function(id){var el=$(id);if(el)el.hidden=false;});"), 'Phase 4: applyBiddingVisibility un-hides the three bidding buttons when bidding is ON', '');
     // Phase 4: static cards/tables are flat — no hover lift; the
     // interactive job rows keep theirs.
-    check(!rfStyleCss.includes('.receipt-card:hover') && !rfStyleCss.includes('.record:hover') && !rfStyleCss.includes('.stat:hover') && rfStyleCss.includes('.job-row:hover'), 'Phase 4: static cards have no hover lift (.receipt-card/.record/.stat flat; .job-row keeps it)', '');
+    // (Final polish: style.css now includes the UX layer, whose reset rule
+    // mentions .record:hover / .stat:hover ONLY to cancel any lift with
+    // transform:none. So assert the behaviour — no hover rule on a static
+    // card may lift — instead of the absence of the selector text.)
+    const rfHoverBodies = [...rfStyleCss.matchAll(/([^{}]*(?:\.receipt-card|\.record|\.stat)\s*:hover[^{}]*)\{([^{}]*)\}/g)].map((m) => m[2]);
+    check(rfHoverBodies.every((b) => /transform\s*:\s*none/.test(b) && !/translate|scale|rotate/.test(b)) && rfStyleCss.includes('.job-row:hover'), 'Phase 4: static cards have no hover lift (.receipt-card/.record/.stat: any :hover rule only resets transform; .job-row keeps its lift)', '');
     // Phase 6: the SKIP helper + Chromium-gated assertion exist.
     check(rfSuiteSrc.includes('function skip(') && rfSuiteSrc.includes('function checkChromium('), 'Phase 6: skip() and checkChromium() helpers exist in the suite', '');
     // Phase 6: the applink byte-identity fetch skips (warns) instead of
@@ -4792,7 +4803,7 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
   // FINAL POLISH — the false "Phone verified" badge is gone everywhere.
   console.log('== final polish: no phone-verified badge ==');
   {
-    const fpFiles = ['public/app.js', 'public/worker.html', 'public/passport.html', 'public/style.css', 'public/ux-overhaul.css', 'server/routes/worker.js', 'server/routes/jobs.js', 'server/routes/bidding.js', 'server/routes/passport.js'];
+    const fpFiles = ['public/app.js', 'public/worker.html', 'public/passport.html', 'public/style.css', 'server/routes/worker.js', 'server/routes/jobs.js', 'server/routes/bidding.js', 'server/routes/passport.js'];
     const fpHits = fpFiles.filter((f) => /phoneVerified|Phone verified|ফোন যাচাই করা|pc-verified/.test(fs.readFileSync(path.resolve(import.meta.dirname, '..', '..', f), 'utf8')));
     check(fpHits.length === 0, 'final polish: no "Phone verified" badge, phoneVerified flag or .pc-verified style remains in any renderer, route or stylesheet', fpHits.join(', '));
     const fpPass = await req('/api/passport/' + 'x'.repeat(12));
@@ -4813,6 +4824,36 @@ check(abVerify2Again.status === 200 && abVerify2Again.body?.status === 'VERIFIED
     const fpIndex = fs.readFileSync(path.join(fpRoot, 'public', 'index.html'), 'utf8');
     check(!/href="#"/.test(fpIndex), 'final polish: no placeholder href="#" link remains on the landing page', '');
     check(!fpIndex.includes('aria-label="Live location demo"') && fpIndex.includes('Simulated location preview'), 'final polish: the simulated preview is not announced as a live location experience', '');
+  }
+
+  // ====================================================================
+  // FINAL POLISH follow-up 2026-11-29 — empty states, authenticated photos,
+  // CSP, fee-gate notice, single stylesheet, worker passport message.
+  // ====================================================================
+  console.log('== final polish follow-up: empty states, photos, CSP, one stylesheet ==');
+  {
+    const fpR = path.resolve(import.meta.dirname, '..', '..');
+    const rd = (f) => fs.readFileSync(path.join(fpR, f), 'utf8');
+    const appJs = rd('public/app.js'); const idx = rd('public/index.html'); const wk = rd('public/worker.html'); const sh = rd('server/src/security-headers.js'); const css = rd('public/style.css');
+    // one stylesheet
+    check(!fs.existsSync(path.join(fpR, 'public', 'ux-overhaul.css')) && ['index', 'worker', 'passport', 'verify', 'trip'].every((p) => !/<link[^>]*ux-overhaul/.test(rd('public/' + p + '.html'))) && !rd('public/sw.js').includes("'ux-overhaul.css'") && rd('public/sw.js').includes("CACHE='dealcraft-v4'"), 'final polish: ux-overhaul.css is merged into style.css — no file, no <link>, no service-worker entry, and the SW cache is bumped so installed copies drop it', '');
+    check(css.includes('UX layer (merged from ux-overhaul.css') && css.indexOf('.empty-state{') > 0, 'final polish: the merged stylesheet keeps the UX layer after the base rules and carries the empty-state component', '');
+    // worker page keeps its original cascade position (page rules before the shared sheet)
+    check(wk.indexOf('<style>') > 0 && wk.indexOf('<style>') < wk.indexOf('href="style.css"'), 'final polish: worker.html page styles load BEFORE the shared sheet (reproduces the old base < page < UX cascade exactly)', '');
+    // empty states
+    const emptyKeys = ['pay', 'ms', 'dis', 'ph'];
+    check(emptyKeys.every((k) => new RegExp("'empty\\." + k + "Title':\\{bn:'[^']+',en:'[^']+'\\}").test(appJs) && new RegExp("'empty\\." + k + "Body':\\{bn:'[^']+',en:'[^']+'\\}").test(appJs)) && appJs.includes("emptyState('pay')") && appJs.includes("emptyState('ms')") && appJs.includes("emptyState('dis')") && appJs.includes("emptyState('ph')"), 'final polish: payments, milestones, disputes and photos use one designed empty state with a Bangla and an English title and sentence', '');
+    check(!/ph\.innerHTML='—'/.test(appJs) && !appJs.includes("No payments recorded yet.</p>") , 'final polish: no bare dash or one-line placeholder is used for an empty photo / payment list', '');
+    check(/<button type="button" class="empty-state" id="jobs-empty"[^>]*>\s*<span class="empty-title"/.test(idx) && /id="worker-jobs-empty"/.test(idx) && /class="empty-state" id="worker-jobs-empty"/.test(idx), 'final polish: My Jobs (hirer and worker) empty states are the designed component, and #jobs-empty is still a tappable button', '');
+    check(!/id="loc-text">—</.test(idx) && appJs.includes("'loc.waitingText'") && !appJs.includes("textContent=txt.join(' · ')||'—'"), 'final polish: the location panel says what it is waiting for instead of showing a dash', '');
+    // fee gate
+    check(idx.includes('id="fee-gate"') && appJs.includes('e.status===402') && appJs.includes("'fee.title'") && appJs.includes("'fee.cta'") && appJs.includes("'detail.missingPill':{bn:'বাদ দেওয়া',en:'Not included'}"), 'final polish: an unpaid record fee shows a designed notice with an action, and skipped terms read "Not included", not "Missing"', '');
+    // photos: authenticated fetch, blob CSP
+    check(appJs.includes('function hydrateAuthImages(') && appJs.includes('data-auth-src') && !/<img src="'\+esc\((bu|au)\)/.test(appJs) && !appJs.includes('<figure class="photo"><img src=') && /img-src[^"]*blob:/.test(sh), 'final polish: hirer-side job photos are fetched WITH the Bearer token (an <img src> cannot send it — every photo was a 401) and CSP img-src allows blob:', '');
+    // worker passport message
+    check(wk.includes('eo.status=r.status') && wk.includes('e.status===409') && wk.includes('শুধু হায়ারার বন্ধ করেছেন'), 'final polish: a hirer-only close gives the worker a plain Bangla / English message, not the raw server sentence', '');
+    // control sizes
+    check(/\.app-card button,\.app-card \.pill,\.app-card a\.pill\{font-family:var\(--sans\);font-size:16px/.test(css) && /#view-jobs \.jobs-filter button \{[^}]*font-size: 15px/.test(css.replace(/\n\s*/g, ' ')), 'final polish: app controls (tabs, filters, primary buttons) are 15–16px sentence case, not 10–12px tracked mono', '');
   }
 
   console.log(`REGRESSION: PASS (${passed} assertions${skipped ? `, ${skipped} skipped` : ''})`);

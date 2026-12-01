@@ -22,7 +22,7 @@ sides hold the complete history, and the worker carries the proof into future jo
 > script is in [docs/setup.md](docs/setup.md)._
 
 Built for **AppQuest 2.0** (AppLink / Banglalink) — theme: Human Potential
-/ Future of Work. Submission due **30 Nov 2026, 23:59 BST**.
+/ Future of Work. Submission due **14 Dec 2026, 23:59 BST**.
 
 ## Demo scenario — a ৳18,000 rewiring, in five lines
 
@@ -51,7 +51,7 @@ Built for **AppQuest 2.0** (AppLink / Banglalink) — theme: Human Potential
 ```bash
 npm install
 npm start          # http://localhost:3000
-npm test           # full regression — 1109 assertions, PASS (see tests/regression/run-demo.mjs; the count grows as coverage is added)
+npm test           # full regression — 1120 assertions, PASS (see tests/regression/run-demo.mjs; the count grows as coverage is added)
 ```
 
 Requires Node.js 24+. No other services. The database is a SQLite file
@@ -98,30 +98,26 @@ terms and milestones. See [docs/architecture.md](docs/architecture.md).
 OTP, SMS, CaaS and Subscription go through one adapter layer
 (`server/src/applink/`) with identical interfaces in sandbox and live
 mode. Sandbox is the default and every sandbox call is labelled. The
-AppLink application exists and is **Pending Approval** — no API key yet,
-so no live call has been made. See
+AppLink application is **approved**. Live credentials are being set up,
+so no live call has been made yet. See
 [docs/applink.md](docs/applink.md) and the redacted portal worksheet in
 [APPLINK-APP-CREATION.md](APPLINK-APP-CREATION.md).
 
 ## Status
 
 - **Working:** everything in the table above, verified by the regression
-  (1109 assertions, PASS — the count grows as coverage is added) and CI on every push to main.
+  (1120 assertions, PASS — the count grows as coverage is added) and CI on every push to main.
 - **Sandbox-only:** all AppLink calls, until live credentials exist.
 - **Planned:** real GPS/map tiles, offline PWA re-visit, photo
-  retention pass, withdraw-bid endpoint.
+  retention pass.
 - **Roadmap:** Find a Repairer photo-job bidding — a secondary mode
   behind `FEATURE_BIDDING` (default off); detail in
   [docs/features.md](docs/features.md) §11, not a live promoted mode.
 
 ## Team & AI disclosure
 
-**Team** (AppQuest 2.0, 2 members):
-
-| Role | Name |
-|---|---|
-| Team Lead | Samin Yeasar Rubai — BRAC University — samin.yeasar.rubai@g.bracu.ac.bd |
-| Teammate | [TEAM TO SUPPLY — name, university, role] |
+**Team:** a 2-person student team, AppQuest 2.0 — team details are in
+the proposal, not in this public repo.
 
 **Tools used:** Node.js 24 + Express, SQLite (`node:sqlite`), vanilla
 HTML/CSS/JS (PWA), AppLink portal + API (OTP, SMS, CaaS,
@@ -132,7 +128,7 @@ Subscription), GitHub + GitHub Actions (Node 24 CI), Playwright /
 throughout this project: for research and competitor checks, for
 drafting and reviewing code and documentation, for design iterations,
 and for preparing this proposal and the demo script. Every feature was
-verified by the project's own regression suite (1109 assertions, PASS)
+verified by the project's own regression suite (1120 assertions, PASS)
 and by reading the code and the running app — AI output was never
 submitted unreviewed, and no product claim in this repo rests on an
 AI's word alone. The AppLink adapter was built against AppLink's
@@ -163,9 +159,5 @@ prior work carried over from another entry.
   known limits before deploying it anywhere public.
 - Screenshots from the QA passes are kept in a local QA archive outside
   the repo and are not committed to this repo.
-- PWA icons: `public/manifest.json` currently lists the SVG icon only.
-  PNG icons (`icon-192.png`, `icon-512.png`) still need to be uploaded
-  via the GitHub web UI — the repo's push route is text-only and cannot
-  carry binary files — before the PWA is fully installable.
 - The full AppLink portal sheet (with account values) lives in the
   gitignored `APPLINK-APP-CREATION.local.md` and is never pushed.

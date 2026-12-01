@@ -46,7 +46,7 @@ var I18N={
 'login.phone':{bn:'ফোন নম্বর',en:'Phone number'},'login.name':{bn:'আপনার নাম (ঐচ্ছিক)',en:'Your name (optional)'},
 'login.banglalinkNote':{bn:'SMS যাচাই কোড পেতে Banglalink নম্বর ব্যবহার করুন। অন্য অপারেটরে OTP এখনো চালু হয়নি।',en:'Use a Banglalink number to receive the SMS verification code. Other operators are not supported for OTP yet.'},
 'login.send':{bn:'OTP পাঠান',en:'Send OTP'},'login.otp':{bn:'OTP কোড',en:'OTP code'},'login.verify':{bn:'যাচাই করুন ও লগইন করুন',en:'Verify & log in'},'login.back':{bn:'ফিরে যান',en:'Back'},
-'jobs.title':{bn:'আমার কাজ',en:'My jobs'},'jobs.logout':{bn:'লগ আউট',en:'Log out'},'jobs.new':{bn:'+ নতুন কাজ — FairScope',en:'+ New job — FairScope'},'jobs.refresh':{bn:'তালিকা আপডেট করুন',en:'Refresh list'},'jobs.empty':{bn:'এখনো কোনো কাজ নেই। নিচে + নতুন কাজ চাপ দিয়ে প্রথম রেকর্ড শুরু করুন।',en:'No jobs yet. Tap + New job below to start your first record.'},
+'jobs.title':{bn:'আমার কাজ',en:'My jobs'},'jobs.logout':{bn:'লগ আউট',en:'Log out'},'jobs.new':{bn:'+ নতুন কাজ — FairScope',en:'+ New job — FairScope'},'jobs.refresh':{bn:'তালিকা আপডেট করুন',en:'Refresh list'},'jobs.empty':{bn:'কাজটা এক লাইনে বলুন — দাম, কাজ আর দিন। কাজ শুরুর আগে দুজনেই নিশ্চিত করবেন।',en:'Say the job in one line — price, work and day. Both sides confirm it before any work starts.'},
 'new.s1':{bn:'১ · ব্যবসা',en:'1 · Trade'},'new.s2':{bn:'২ · ফেয়ারস্কোপ',en:'2 · FairScope'},'new.s3':{bn:'৩ · দাম ও তারিখ',en:'3 · Price & dates'},'new.s4':{bn:'৪ · পর্যালোচনা',en:'4 · Review'},
 'new.title':{bn:'নতুন কাজ — FairScope',en:'New job — FairScope'},'new.trade':{bn:'কাজের ধরন',en:'Trade — type of work'},
 'new.workerPhone':{bn:'ওয়ার্কারের ফোন',en:'Worker phone'},'new.workerName':{bn:'ওয়ার্কারের নাম',en:'Worker name'},
@@ -116,7 +116,7 @@ var I18N={
 'foot.title':{bn:'ফোনে কাজ শুরু হয়।',en:'Work starts on the phone.'},
 'loc.title':{bn:'লাইভ লোকেশন',en:'Live location'},
 'loc.privacy':{bn:'শেয়ার চালু থাকলে, এই লিংক যার কাছে থাকবে সে ওয়ার্কারের লাইভ লোকেশন দেখতে পারবে। শুধু বিশ্বাস করেন এমন কাউকে লিংকটি দিন।',en:'Anyone with this link can view the worker’s live location while sharing is on. Only send it to someone you trust.'},
-'loc.notSharing':{bn:'শেয়ার করছে না',en:'Not sharing'},
+'loc.notSharing':{bn:'শেয়ার করছে না',en:'Not sharing'},'loc.waitingText':{bn:'ওয়ার্কার শেয়ার করলে এখানে আনুমানিক দূরত্ব ও পৌঁছানোর সময় দেখা যাবে।',en:'Approximate distance and arrival time appear here once the worker shares.'},
 'loc.stopped':{bn:'শেয়ার বন্ধ',en:'Sharing stopped'},
 'loc.enRoute':{bn:'আসছে',en:'En route'},
 'loc.arriving':{bn:'কাছে আসছে',en:'Arriving'},
@@ -219,7 +219,7 @@ var I18N={
 'ms.pending':{bn:'অপেক্ষায়',en:'Pending'},
 'site.picked':{bn:'জায়গা',en:'Site'},
 'detail.workerLinkLabel':{bn:'ওয়ার্কার লিংক',en:'Worker link'},
-'detail.missingPill':{bn:'ঠিক হয়নি',en:'Missing'},
+'detail.missingPill':{bn:'বাদ দেওয়া',en:'Not included'},'fee.title':{bn:'রেকর্ড চালু করতে ৳১০ ফি দিন',en:'Pay the ৳10 record fee to start'},'fee.body':{bn:'প্রায় হয়ে গেছে — হায়ারার একবার ৳১০ রেকর্ড ফি দিলে (অথবা ৳৭০/মাসের প্ল্যান থাকলে) রেকর্ডটি চালু হবে। বিলিং-এ ফি দিয়ে আবার "নিশ্চিত করুন" চাপুন। ওয়ার্কারকে কিছু দিতে হয় না, আবার নিশ্চিতও করতে হবে না।',en:'Almost there — the record starts once the hirer pays the one-time ৳10 record fee (or holds the ৳70/month plan). Pay it in Billing, then tap Confirm again. The worker pays nothing and does not need to confirm again.'},'fee.cta':{bn:'বিলিং খুলুন',en:'Open billing'},
 'job.loading':{bn:'লোড হচ্ছে…',en:'LOADING…'},
 'change.sent':{bn:'প্রস্তাব পাঠানো হয়েছে।',en:'Proposal sent.'},
 'caas.verify':{bn:'৳10 যাচাই করুন',en:'Verify ৳10'},
@@ -274,7 +274,7 @@ var I18N={
 'detail.call':{bn:'ওয়ার্কারকে কল করুন',en:'Call worker'},
 'jobs.tabHirer':{bn:'আমি নিয়োগ দিয়েছি',en:'Jobs I hired'},
 'jobs.tabWorker':{bn:'আমি কাজ করেছি',en:'Jobs I worked'},
-'jobs.workerEmpty':{bn:'আপনি এখনো কোনো কাজ করেননি।',en:'No jobs you worked yet.'},
+'jobs.workerEmpty':{bn:'হায়ারার আপনাকে রেকর্ড পাঠালে, নিশ্চিত করার পর সেটি এখানে দেখা যাবে।',en:'When a hirer sends you a record, it shows up here once you confirm it.'},'jobs.workerEmptyTitle':{bn:'আপনার জন্য এখনো কোনো কাজ নেই',en:'No jobs for you yet'},'jobs.emptyTitle':{bn:'প্রথম রেকর্ড এখান থেকে শুরু',en:'Your first record starts here'},'jobs.emptyCta':{bn:'রেকর্ড শুরু করুন →',en:'Start a record →'},'empty.payTitle':{bn:'এখনো কোনো পেমেন্ট লেখা হয়নি',en:'No payment recorded yet'},'empty.payBody':{bn:'অগ্রিম বা কিস্তি দিলে এখানে লিখে রাখুন। ওয়ার্কার "পেয়েছি" বললে তবেই সেটি স্বীকৃত হয়।',en:'When you hand over an advance or part-payment, record it here. It counts as acknowledged only once the worker confirms receiving it.'},'empty.msTitle':{bn:'এই রেকর্ডে কোনো ধাপ নেই',en:'No milestones on this record'},'empty.msBody':{bn:'ধাপ ভাগ করলে প্রতিটি কাজ আলাদা করে অনুমোদন করা যায়। ধাপ না থাকলে পুরো কাজ একসাথে শেষ হয়।',en:'Milestones split the work into steps you approve one by one. Without them the job is closed as a whole.'},'empty.disTitle':{bn:'কোনো মতভেদ নথিভুক্ত নেই',en:'No disagreement on record'},'empty.disBody':{bn:'মতভেদ হলে দুজনেই নিজের কথা এখানে লিখতে পারেন। DealCraft শুধু দুই পক্ষের বক্তব্য রাখে — কে ঠিক তা ঠিক করে না।',en:'If you and the worker disagree, each of you can write your side here. DealCraft only keeps both statements — it never decides who is right.'},'empty.phTitle':{bn:'এখনো কোনো ছবি নেই',en:'No photos yet'},'empty.phBody':{bn:'প্রতিটি ধাপের আগে ও পরের ছবি ওয়ার্কার যোগ করেন। জোড়া ছবি স্লাইডার হিসেবে দেখা যায়।',en:'The worker adds before and after photos for each step. A before/after pair appears as a slider.'},
 'jobs.workerNote':{bn:'আপনার ওয়ার্কার অ্যাকাউন্ট যুক্ত হলে এখানে আপনার কাজ দেখা যাবে।',en:'Worker jobs appear here once your worker account is linked.'},
 'new.backToJobs':{bn:'← সব কাজ',en:'← All jobs'},
 'new.msHint':{bn:'এক ট্যাপে সাধারণ ভাগ বসান — অথবা নিজে লিখুন।',en:'One tap fills the usual split — or type your own.'},
@@ -573,6 +573,24 @@ function clearFieldErrs(){
 function showNotice(msg){var e=$('app-notice');if(!e)return;e.hidden=false;e.textContent=msg;clearErr();}
 function clearNotice(){var e=$('app-notice');if(e){e.hidden=true;e.textContent='';}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+/* Designed empty state: a heading that says what is missing, one sentence
+   that says why or what to do, and (optionally) the next action. Keys are
+   empty.<k>Title / empty.<k>Body in the dictionary; never a bare "—". */
+/* Job photos are served only to the job's hirer/worker, and the hirer is
+   identified by a Bearer token — which an <img src> cannot send. So the
+   grid renders <img data-auth-src>, and the image bytes are fetched WITH the
+   token and shown from a blob: URL (CSP img-src allows blob:). Before this,
+   every photo in the hirer app was a 401 and never displayed. */
+function hydrateAuthImages(root){
+ if(!root)return;
+ root.querySelectorAll('img[data-auth-src]').forEach(function(im){
+  var u=im.getAttribute('data-auth-src'); if(!u)return;
+  fetch(API+u,{headers:token?{Authorization:'Bearer '+token}:{}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.blob();}).then(function(b){
+   var o=URL.createObjectURL(b); im.src=o; if(im.hasAttribute('data-lightbox'))im.setAttribute('data-lightbox',o);
+  }).catch(function(){im.alt=(lang==='bn'?'ছবি লোড হয়নি':'Photo could not be loaded');im.classList.add('img-failed');});
+ });
+}
+function emptyState(k){return '<div class="empty-state"><span class="empty-title">'+esc(t('empty.'+k+'Title'))+'</span><span class="empty-body">'+esc(t('empty.'+k+'Body'))+'</span></div>';}
 function taka(n){if(n==null||n==='')return '—';return '৳'+Number(n).toLocaleString('en-IN');}
 function bnDigits(s){return String(s).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[+d];});}
 function takaBn(n){if(n==null||n==='')return '—';return '৳'+bnDigits(Number(n).toLocaleString('en-IN'));}
@@ -1152,7 +1170,7 @@ function showLocFallback(worker, site){
  var nm=$('loc-nomap'); if(nm)nm.hidden=true;
  var waiting=!worker?(site?t('loc.fbWorkerWaiting'):t('loc.fbWaiting')):null;
  var svgEl=$('loc-fallback-svg'); if(svgEl)svgEl.innerHTML=mapFallbackSVG(worker,site,waiting);
- var ft=$('loc-fallback-text'); if(ft)ft.textContent=(($('loc-text')||{}).textContent||'—');
+ var ft=$('loc-fallback-text'); if(ft)ft.textContent=(($('loc-text')||{}).textContent||t('loc.waitingText'));
  fb.hidden=false; locFallbackShown=true;
 }
 function hideLocFallback(){
@@ -1239,7 +1257,7 @@ function locRender(view){
  if(view.distanceKm!=null)txt.push(t('loc.away')+': '+view.distanceKm+' km');
  if(view.etaMinutes!=null)txt.push(t('loc.eta')+': ~'+view.etaMinutes+' min');
  if(view.latest&&view.latest.updated_at)txt.push(new Date(view.latest.updated_at).toLocaleTimeString(lang==='bn'?'bn-BD':'en-GB',{hour:'2-digit',minute:'2-digit'}));
- $('loc-text').textContent=txt.join(' · ')||'—';
+ $('loc-text').textContent=txt.join(' · ')||t('loc.waitingText');
  var ft=$('loc-fallback-text'); if(ft&&locFallbackShown)ft.textContent=$('loc-text').textContent;
  /* latest is null until the worker shares anything — the server now
     answers 200 'not-sharing' instead of 404, so guard the null here or
@@ -1264,7 +1282,7 @@ async function locPoll(){
  }catch(e){
   var pill=$('loc-status-pill');
   if(pill)pill.textContent=t(locWasSharing?'loc.stopped':'loc.notSharing');
-  var tx=$('loc-text'); if(tx)tx.textContent='—';
+  var tx=$('loc-text'); if(tx)tx.textContent=t('loc.waitingText');
  }
 }
 function locStartPolling(){
@@ -1728,7 +1746,7 @@ function renderDetail(job){
     any photo opens the lightbox. */
  var ph=$('photo-list');
  if(ph){var photos=full.photos||job.photos||[];
-  if(!photos.length){ph.innerHTML='—';}
+  if(!photos.length){ph.innerHTML=emptyState('ph');}
   else{
    /* group by milestone; a pair (BEFORE+AFTER) renders as a slider */
    var groups={}; photos.forEach(function(p){var k=(p&&p.milestone!=null)?String(p.milestone):'__none__';(groups[k]=groups[k]||[]).push(p);});
@@ -1738,17 +1756,18 @@ function renderDetail(job){
     var after=g.filter(function(p){return p&&p.kind==='AFTER';})[0];
     if(before&&after){
      var bu=before.url||before.path||'', au=after.url||after.path||'';
-     return '<figure class="cmp" style="grid-column:1/-1"><img src="'+esc(bu)+'" alt="'+(lang==='bn'?'আগের ছবি':'Before photo')+'" loading="lazy"><div class="cmp-after"><img src="'+esc(au)+'" alt="'+(lang==='bn'?'পরের ছবি':'After photo')+'" loading="lazy"></div><span class="cmp-tag before">'+esc(t('kind.before'))+'</span><span class="cmp-tag after">'+esc(t('kind.after'))+'</span><span class="cmp-handle" aria-hidden="true"></span><button type="button" class="cmp-expand" data-lightbox="'+esc(au)+'" data-alt="'+(lang==='bn'?'পরের ছবি':'After photo')+'" aria-label="'+(lang==='bn'?'ছবি বড় করে দেখুন':'Enlarge photo')+'">⤢</button><input type="range" min="2" max="98" value="50" aria-label="Before / after comparison slider"></figure>';
+     return '<figure class="cmp" style="grid-column:1/-1"><img data-auth-src="'+esc(bu)+'" alt="'+(lang==='bn'?'আগের ছবি':'Before photo')+'" loading="lazy"><div class="cmp-after"><img data-auth-src="'+esc(au)+'" alt="'+(lang==='bn'?'পরের ছবি':'After photo')+'" loading="lazy"></div><span class="cmp-tag before">'+esc(t('kind.before'))+'</span><span class="cmp-tag after">'+esc(t('kind.after'))+'</span><span class="cmp-handle" aria-hidden="true"></span><button type="button" class="cmp-expand" data-lightbox="'+esc(au)+'" data-alt="'+(lang==='bn'?'পরের ছবি':'After photo')+'" aria-label="'+(lang==='bn'?'ছবি বড় করে দেখুন':'Enlarge photo')+'">⤢</button><input type="range" min="2" max="98" value="50" aria-label="Before / after comparison slider"></figure>';
     }
     return g.map(function(p){
      var u=typeof p==='string'?p:(p.url||p.path||''); if(!u)return '';
      var kind=(p&&p.kind)||null;
      var when=(p&&(p.taken_at||p.takenAt||p.created_at||p.createdAt))||'';
-     return '<figure class="photo"><img src="'+esc(u)+'" data-lightbox="'+esc(u)+'" data-alt="'+(lang==='bn'?'কাজের ছবি':'Job photo')+'" alt="'+(lang==='bn'?'কাজের ছবি':'Job photo')+'" loading="lazy">'+
+     return '<figure class="photo"><img data-auth-src="'+esc(u)+'" data-lightbox="'+esc(u)+'" data-alt="'+(lang==='bn'?'কাজের ছবি':'Job photo')+'" alt="'+(lang==='bn'?'কাজের ছবি':'Job photo')+'" loading="lazy">'+
       (kind?'<span class="pill '+(kind==='BEFORE'?'pill-grey':'pill-orange')+'">'+esc(kindLabel(kind))+'</span>':'')+
       (when?'<figcaption class="mono grey">'+esc(fmtDT(when))+'</figcaption>':'')+'</figure>';
     }).join('');
    }).join('')+'</div>';
+   hydrateAuthImages(ph);
    ph.querySelectorAll('.cmp').forEach(initCompare);
   }
  }
@@ -1855,7 +1874,7 @@ function renderDetail(job){
   var ackLab=ack?t('pay.ack'):t('pay.awaiting');
   var method=p.method==='Cash'?(lang==='bn'?'নগদ':'Cash'):(p.method||'');
   return '<div class="job-row"><div><div class="t">'+taka(p.amount)+'</div><div class="m">'+esc(method)+' · '+fmtDate(p.date||p.createdAt||p.created_at)+' · '+esc(ackLab)+'</div></div><span class="pill '+(ack?'pill-orange':'pill-grey')+'">'+esc(ackLab)+'</span></div>';
- }).join(''):'<p class="small">'+(lang==='bn'?'কোনো পেমেন্ট রেকর্ড নেই।':'No payments recorded yet.')+'</p>';
+ }).join(''):emptyState('pay');
  /* milestones — Complete is a worker action (worker page); hirer only approves */
  var ml=$('miles-list');
  ml.innerHTML=miles.length?miles.map(function(m,i){
@@ -1864,7 +1883,7 @@ function renderDetail(job){
   /* Approve is live only once the worker has marked the step done —
      before that the button says so and stays disabled. */
   return '<div class="job-row"><div><div class="t">'+esc(m.title?msTitleLabel(m):(t('ms.title')+' '+(i+1)))+'</div><div class="m">'+taka(m.amount)+' · '+(appr?t('ms.approved'):done?t('ms.completeWait'):t('ms.pending'))+'</div></div><div style="display:flex;gap:8px"><button class="btn btn-dark btn-sm" type="button" data-ms-approve="'+i+'" '+((appr||!done)?'disabled':'')+'>'+esc(appr?t('ms.approved'):done?(lang==='bn'?'অনুমোদন':'Approve'):t('ms.waiting'))+'</button></div></div>';
- }).join(''):'<p class="small">'+(lang==='bn'?'কোনো মাইলস্টোন নেই।':'No milestones.')+'</p>';
+ }).join(''):emptyState('ms');
  ml.querySelectorAll('[data-ms-approve]').forEach(function(b){b.addEventListener('click',async function(){try{await api('/api/jobs/'+encodeURIComponent(currentJobId)+'/milestones/'+b.getAttribute('data-ms-approve')+'/approve',{method:'POST',body:'{}'});openJob(currentJobId);}catch(e){showErr(e.message);}});});
  /* disputes — statement text lives in d.statements[] */
  var dl=$('dispute-list');
@@ -1886,7 +1905,7 @@ function renderDetail(job){
       :(lang==='bn'?'দুই পক্ষের বক্তব্য থাকলেই প্রস্তাব দেওয়া যায়। ওয়ার্কার মানলে তবেই সমাধান হবে — DealCraft কোনো রায় দেয় না।':'Both sides must have a statement first. It resolves only if the worker accepts — DealCraft never decides.'))+'</p>':'';
   var catLab=DISPUTE_CAT_LABELS[d.category]?DISPUTE_CAT_LABELS[d.category][lang]||DISPUTE_CAT_LABELS[d.category].en:prettifyConst(d.category||'Dispute');
   return '<div class="notice"><b>'+esc(catLab)+'</b><div class="mono grey">'+esc(statusLabel(d.status||'OPEN'))+'</div>'+stmts+res+'</div>';
- }).join(''):'<p class="small">'+(lang==='bn'?'কোনো বিরোধ নেই।':'No disputes.')+'</p>';
+ }).join(''):emptyState('dis');
  dl.querySelectorAll('[data-dis-propose]').forEach(function(b){b.addEventListener('click',function(){
   var did=b.getAttribute('data-dis-propose');
   var f=dl.querySelector('[data-dis-form="'+did+'"]'); if(f)f.hidden=false;});});
@@ -2493,8 +2512,15 @@ function initDetail(){
     location action per screen (the step-3 button, hidden on DRAFT). */
  var lr=$('btn-loc-retry'); if(lr)lr.addEventListener('click',retryLocMap);
  $('btn-hirer-confirm').addEventListener('click',async function(){clearErr();
+  var fg=$('fee-gate'); if(fg)fg.hidden=true;
   try{await api('/api/jobs/'+encodeURIComponent(currentJobId)+'/hirer-confirm',{method:'POST',body:JSON.stringify({otpCode:$('confirm-otp').value.trim()})});showSuccessCheck();openJob(currentJobId);}
-  catch(e){showErr(otpErrText(e)||e.message);}});
+  catch(e){
+   /* 402 = the one-time record fee is unpaid. Say so next to the action,
+      in the user's language, with a button to the place where it is paid —
+      not a raw server sentence at the top of the page. */
+   if(e&&e.status===402&&fg){fg.hidden=false;fg.scrollIntoView({block:'start'});return;}
+   showErr(otpErrText(e)||e.message);}});
+ var fgc=$('fee-gate-cta'); if(fgc)fgc.addEventListener('click',function(){var m=$('btn-more-job'); if(m)m.click();});
  async function resendWorkerLink(){clearErr();clearNotice();
   /* The worker-link endpoint may not exist yet;
      a 404 is reported, not hidden. */

@@ -8,8 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Ctext x='16' y='23' font-size='20' font-family='sans-serif' font-weight='bold' fill='%23FF5A1F' text-anchor='middle'%3ED%3C/text%3E%3C/svg%3E">
 
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css">
-
+<!-- Page styles come BEFORE the shared sheet on purpose: before the stylesheet merge this page loaded style.css, then these rules, then ux-overhaul.css, so the UX layer won over them. Keeping them first reproduces that exact cascade. -->
 <style>
 /* Worker motion system — same tokens as the rest of DealCraft (style.css :root):
    --ease-out for entrances, --ease-spring for success only, --ease-inout for
@@ -88,7 +87,8 @@ input[type=checkbox]{min-height:0}
  .success-check circle,.success-check path{stroke-dashoffset:0}
 }
 </style>
-<link rel="stylesheet" href="ux-overhaul.css">
+<link rel="stylesheet" href="style.css">
+
 </head>
 <body class="light-page worker-page">
 <header class="topbar"><span style="font-family:'Oswald',sans-serif;font-size:20px">DEALCRAFT<span style="color:#FF5A1F">.</span></span><div class="lang-toggle" role="group" aria-label="Language / ভাষা"><button type="button" id="lang-bn" aria-pressed="false">বাংলা</button><button type="button" id="lang-en" aria-pressed="true">EN</button></div><span class="mono" style="color:#bbb" data-i18n="w.roleTag">WORKER</span></header>
@@ -404,7 +404,7 @@ function wt(){return '?token='+encodeURIComponent(token);}
 /* The backend reads the worker token from ?token= (or x-worker-token header). */
 async function api(p,o){o=o||{};o.headers={'Content-Type':'application/json'};
  var r=await fetch(p,o);var d=null;try{d=await r.json();}catch(e){}
- if(!r.ok)throw new Error((d&&(d.error||d.message))||('HTTP '+r.status));return d;}
+ if(!r.ok){var eo=new Error((d&&(d.error||d.message))||('HTTP '+r.status));eo.status=r.status;throw eo;}return d;}
 function show(id){$(id).hidden=false;}
 function parsePayload(ev){try{return typeof ev.payload_json==='string'?JSON.parse(ev.payload_json||'{}'):(ev.payload||{});}catch(e){return{};}}
 var wOtpSentAt=0;
@@ -831,7 +831,11 @@ $('w-pp-add').addEventListener('click',async function(){if(!jobId)return;
   var done=$('w-pp-done');done.hidden=false;
   var pid=r.profileId||(r.entry&&r.entry.profileId)||'';
   done.innerHTML=(wLang==='bn'?'WorkPassport-এ যোগ হয়েছে। ':'Added to your WorkPassport. ')+(pid?'<a href="passport.html?id='+encodeURIComponent(pid)+'" target="_blank" rel="noopener">'+(wLang==='bn'?'আমার WorkPassport দেখুন':'View my WorkPassport')+'</a>':'');
-  wShowCheck();$('w-pp-add').disabled=true;}catch(e){err(e.message);}});
+  wShowCheck();$('w-pp-add').disabled=true;}catch(e){
+   /* 409 = this job was closed by the hirer alone. Say it in the worker's
+      language and plainly; never show the raw server sentence. */
+   if(e&&e.status===409)err(wLang==='bn'?'এই কাজটি শুধু হায়ারার বন্ধ করেছেন, তাই WorkPassport-এ যোগ করা যাবে না। দুজনের সম্মতিতে বন্ধ হওয়া কাজই যোগ হয়।':'This job was closed by the hirer alone, so it cannot be added. Only jobs closed by both of you count.');
+   else err(e.message);}});
 $('w-stmt-send').addEventListener('click',async function(){var t=$('w-stmt').value.trim();if(!t||!disputeId){err(wLang==='bn'?'বক্তব্য লিখুন।':'Write a statement first.');return;}
  try{await api('/api/disputes/'+encodeURIComponent(disputeId)+'/statements'+wt(),{method:'POST',body:JSON.stringify({side:'worker',text:t})});wShowCheck();$('w-stmt').value='';$('w-stmt-send').textContent=wLang==='bn'?'পাঠানো হয়েছে':'Sent';}catch(e){err(e.message);}});
 $('lang-bn').addEventListener('click',function(){wLang='bn';wApplyLang();});

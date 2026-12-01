@@ -23,7 +23,6 @@
 <link rel="stylesheet" href="style.css">
 
 <style>@media print{body *{visibility:hidden!important}.receipt-card,.receipt-card *{visibility:visible!important}.receipt-card{position:absolute;left:0;top:0;width:100%;margin:0;box-shadow:none}}</style>
-<link rel="stylesheet" href="ux-overhaul.css">
 </head>
 <body>
 <header class="nav"><a class="skip-link" href="#top" data-i18n="nav.skip">Skip to content</a><div class="wrap nav-in">
@@ -179,7 +178,7 @@
           <button type="button" data-filter="DONE" aria-pressed="false" data-i18n="jobs.fDone">Done</button>
         </div>
         <div class="job-list" id="job-list"></div>
-        <button type="button" class="small" id="jobs-empty" hidden data-i18n="jobs.empty" style="background:#FBFAF7;border:1px solid #E3DED4;color:#111111;text-align:left;cursor:pointer;padding:10px 12px">No jobs yet. Tap + New job below to start your first record.</button>
+        <button type="button" class="empty-state" id="jobs-empty" hidden><span class="empty-title" data-i18n="jobs.emptyTitle">Your first record starts here</span><span class="empty-body" data-i18n="jobs.empty">Say the job in one line — price, work and day. Both sides confirm it before any work starts.</span><span class="empty-cta" data-i18n="jobs.emptyCta">Start a record →</span></button>
       </div>
       <div id="jobs-worker-pane" hidden>
         <div class="opt-row jobs-filter" id="jobs-filter-worker" role="group" aria-label="Filter jobs">
@@ -189,7 +188,7 @@
           <button type="button" data-filter="DONE" aria-pressed="false" data-i18n="jobs.fDone">Done</button>
         </div>
         <div class="job-list" id="worker-jobs-list"></div>
-        <p class="small" id="worker-jobs-empty" hidden data-i18n="jobs.workerEmpty">No jobs you worked yet.</p>
+        <div class="empty-state" id="worker-jobs-empty" hidden><span class="empty-title" data-i18n="jobs.workerEmptyTitle">No jobs for you yet</span><span class="empty-body" data-i18n="jobs.workerEmpty">When a hirer sends you a record, it shows up here once you confirm it.</span></div>
         <p class="small" id="worker-jobs-note" hidden data-i18n="jobs.workerNote">Worker jobs appear here once your worker account is linked.</p>
       </div>
     </div>
@@ -324,6 +323,7 @@
         <div class="btn-row"><button class="btn btn-orange btn-3d" type="button" data-next-tab="s2" data-i18n="detail.nextConfirm">Next: Confirm →</button></div>
       </div>
       <div class="tabpanel" id="tab-s2" hidden>
+        <div id="fee-gate" class="empty-state" hidden role="status"><span class="empty-title" data-i18n="fee.title">Pay the ৳10 record fee to start</span><span class="empty-body" data-i18n="fee.body">Almost there — the record starts once the hirer pays the one-time ৳10 record fee (or holds the ৳70/month plan). Pay it in Billing, then tap Confirm again. The worker pays nothing and does not need to confirm again.</span><button type="button" class="empty-cta" id="fee-gate-cta" data-i18n="fee.cta">Open billing</button></div>
         <div id="detail-confirm" class="notice" hidden>
           <b data-i18n="detail.confirmTitle">Hirer confirmation needed</b>
           <p data-i18n="detail.confirmText">Worker নিশ্চিত করেছেন। আপনার OTP দিয়ে রেকর্ডটি চূড়ান্ত করুন।</p>
@@ -344,7 +344,7 @@
         </div>
         <div id="loc-box" class="notice" hidden>
           <b data-i18n="loc.title">Live location — লাইভ লোকেশন</b>
-          <p><span class="pill" id="loc-status-pill">—</span> <span id="loc-text">—</span></p>
+          <p><span class="pill" id="loc-status-pill">…</span> <span id="loc-text"></span></p>
           <div id="loc-map" hidden></div>
           <div id="loc-fallback" hidden><div id="loc-fallback-svg" style="width:100%;flex:1;min-height:0"></div><p id="loc-fallback-text" class="small" style="margin:0"></p><button type="button" id="btn-loc-retry" class="btn btn-dark-ghost btn-sm" data-i18n="loc.retry">Try map again</button></div>
           <p class="small" id="loc-nomap" hidden data-i18n="loc.nomap">Map did not load — showing text only.</p>
